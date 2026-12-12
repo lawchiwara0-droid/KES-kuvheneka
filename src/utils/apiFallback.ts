@@ -231,8 +231,8 @@ export async function publishWhapiDirectFromBrowser(params: {
 
   const pollPayload = extractWhatsAppPoll(params.body);
   const endpoint = pollPayload
-    ? 'https://whapi.cloud'
-    : 'https://gate.whapi.cloud/messages/text';
+  : 'https://gate.whapi.cloud/messages/poll';
+    : 'https://gate.whapi.cloud/messages/poll';
 
   const requestPayload = pollPayload
     ? {
