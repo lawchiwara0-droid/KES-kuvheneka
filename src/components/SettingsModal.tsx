@@ -30,7 +30,12 @@ interface SettingsModalProps {
   isOpen: boolean;
   profiles: ChannelProfile[];
   activeProfileId: string;
-  onSaveProfiles: (profiles: ChannelProfile[], nextActiveProfileId: string) => void;
+  geminiApiKey: string;
+  onSaveProfiles: (
+    profiles: ChannelProfile[],
+    nextActiveProfileId: string,
+    nextGeminiApiKey: string,
+  ) => void;
   onClose: () => void;
 }
 
@@ -78,6 +83,7 @@ export function SettingsModal({
   isOpen,
   profiles,
   activeProfileId,
+  geminiApiKey,
   onSaveProfiles,
   onClose,
 }: SettingsModalProps) {
@@ -86,7 +92,9 @@ export function SettingsModal({
   );
   const [selectedId, setSelectedId] = useState<string>(activeProfileId);
   const [nextActiveId, setNextActiveId] = useState<string>(activeProfileId);
+  const [draftGeminiKey, setDraftGeminiKey] = useState<string>(geminiApiKey);
   const [showToken, setShowToken] = useState(false);
+  const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,10 +102,12 @@ export function SettingsModal({
       setDraftProfiles(cloneProfiles(profiles));
       setSelectedId(activeProfileId);
       setNextActiveId(activeProfileId);
+      setDraftGeminiKey(geminiApiKey);
       setShowToken(false);
+      setShowGeminiKey(false);
       setFormError(null);
     }
-  }, [isOpen, profiles, activeProfileId]);
+  }, [isOpen, profiles, activeProfileId, geminiApiKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -276,7 +286,7 @@ export function SettingsModal({
       ? nextActiveId
       : (cleaned.find((p) => p.isDefault)?.id ?? cleaned[0].id);
 
-    onSaveProfiles(cleaned, resolvedActiveId);
+    onSaveProfiles(cleaned, resolvedActiveId, draftGeminiKey.trim());
   };
 
   return (
@@ -704,6 +714,54 @@ export function SettingsModal({
                   }
                   className="w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3.5 py-2.5 font-mono text-xs leading-relaxed text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
                 />
+              </div>
+
+              {/* Optional Browser-Local Gemini Key for Static Hosting (GitHub Pages) */}
+              <div className="rounded-lg border border-[#223149] bg-[#0D1626] p-4">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="gemini-static-key-input"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]"
+                  >
+                    <KeyRound className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                    <span>Gemini API Key (Optional for Static/Offline Hosting)</span>
+                  </label>
+                  {draftGeminiKey && (
+                    <button
+                      type="button"
+                      onClick={() => setDraftGeminiKey('')}
+                      className="text-[11px] font-medium text-rose-300 hover:text-rose-200"
+                    >
+                      Clear key
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    id="gemini-static-key-input"
+                    type={showGeminiKey ? 'text' : 'password'}
+                    value={draftGeminiKey}
+                    onChange={(e) => setDraftGeminiKey(e.target.value)}
+                    placeholder="AIza... (only needed on static hosts like GitHub Pages)"
+                    autoComplete="off"
+                    spellCheck={false}
+                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] py-2 pl-3.5 pr-11 font-mono text-sm text-[#F4F1EA] placeholder:font-sans placeholder:text-[#586A85] focus:border-sky-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowGeminiKey((prev) => !prev)}
+                    aria-label={showGeminiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#8E9EB5] transition-colors hover:text-[#F4F1EA]"
+                  >
+                    {showGeminiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <p className="mt-2 text-[11px] leading-relaxed text-[#8899B1]">
+                  Stored strictly in this browser&apos;s{' '}
+                  <span className="font-mono text-[#CBD5E1]">localStorage</span> and never hardcoded. Used only if the{' '}
+                  <span className="font-mono text-[#CBD5E1]">/api/screen</span> backend is unavailable (such as on GitHub Pages); otherwise, the server uses{' '}
+                  <span className="font-mono text-[#CBD5E1]">GEMINI_API_KEY</span> from Settings &gt; Secrets. If left blank on static hosting, the built-in offline Zimbabwe scam-screening engine runs automatically. Note: browser-stored keys are accessible to scripts running on your browser origin.
+                </p>
               </div>
 
               {formError && (

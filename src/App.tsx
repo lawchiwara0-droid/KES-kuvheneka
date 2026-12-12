@@ -38,6 +38,15 @@ import {
   runOfflineGatekeeper,
 } from './utils/offlineGatekeeper';
 import {
+  fetchWeatherDirectFromOpenMeteo,
+  parseJsonOrDetectStaticHost,
+  publishWhapiDirectFromBrowser,
+} from './utils/apiFallback';
+import {
+  runBrowserGeminiRefinement,
+  runBrowserGeminiScreening,
+} from './utils/browserGeminiFallback';
+import {
   MSD_DEFAULT_SOURCE,
   formatWeatherWatchBlock,
   type WeatherWatchPayload,
@@ -120,11 +129,22 @@ function toAuthorizedProfiles(
   }));
 }
 
+function loadStoredGeminiApiKey(): string {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.GEMINI_API_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
   // Independent Multi-Channel Profiles persisted in localStorage
   const [profiles, setProfiles] = useState<ChannelProfile[]>(() => loadStoredProfiles());
   const [activeProfileId, setActiveProfileId] = useState<string>(() =>
     loadActiveProfileId(loadStoredProfiles()),
+  );
+  const [geminiApiKey, setGeminiApiKey] = useState<string>(() =>
+    loadStoredGeminiApiKey(),
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -292,15 +312,23 @@ export default function App() {
   const handleSaveProfiles = (
     nextProfiles: ChannelProfile[],
     nextActiveProfileId: string,
+    nextGeminiApiKey: string,
   ) => {
+    const cleanGeminiKey = nextGeminiApiKey.trim();
     try {
       window.localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(nextProfiles));
       window.localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE_ID, nextActiveProfileId);
+      if (cleanGeminiKey) {
+        window.localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, cleanGeminiKey);
+      } else {
+        window.localStorage.removeItem(STORAGE_KEYS.GEMINI_API_KEY);
+      }
     } catch {
       // Keep in-memory state if storage is restricted
     }
     setProfiles(nextProfiles);
     setActiveProfileId(nextActiveProfileId);
+    setGeminiApiKey(cleanGeminiKey);
     setDestinationConfirmed(false);
     setIsSettingsOpen(false);
 
@@ -389,17 +417,36 @@ export default function App() {
     setValidationError(null);
 
     try {
-      const response = await fetch('/api/weather/zim', {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-      });
+      let data: WeatherWatchPayload | null = null;
+      let usedStaticFallback = false;
 
-      const data = (await response.json()) as WeatherWatchPayload & { error?: string };
-      if (!response.ok) {
-        setWeatherError(
-          data.error || `Failed to fetch forecast (HTTP ${response.status}).`,
-        );
-        return;
+      try {
+        const response = await fetch('/api/weather/zim', {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+        });
+        const parsed = await parseJsonOrDetectStaticHost<
+          WeatherWatchPayload & { error?: string }
+        >(response);
+
+        if (parsed.isStaticHost) {
+          usedStaticFallback = true;
+        } else if (!response.ok || !parsed.data) {
+          setWeatherError(
+            parsed.data?.error ||
+              parsed.parseError ||
+              `Failed to fetch forecast (HTTP ${response.status}).`,
+          );
+          return;
+        } else {
+          data = parsed.data;
+        }
+      } catch {
+        usedStaticFallback = true;
+      }
+
+      if (usedStaticFallback || !data) {
+        data = await fetchWeatherDirectFromOpenMeteo();
       }
 
       const { block, severeLocations, formattedDateLabel } =
@@ -478,47 +525,102 @@ export default function App() {
 
     const currentSlot = getSlotById(selectedSlotId, activeProfile.slots);
 
+    const applyResultAndSlot = (resolved: VerificationResult) => {
+      initializeVerificationState(resolved);
+      if (resolved.finalSlotId !== selectedSlotId) {
+        const adSlot = getSlotById(resolved.finalSlotId, activeProfile.slots);
+        setSelectedSlotId(resolved.finalSlotId);
+        setAutoSlotNote(
+          `Automatically routed to ${adSlot.time} ${adSlot.label} due to promotional/sponsored classification.`,
+        );
+      }
+    };
+
     try {
-      const response = await fetch('/api/editorial/verify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          rawContent: rawContent.trim(),
-          source: source.trim(),
+      let needsStaticFallback = false;
+
+      try {
+        const response = await fetch('/api/screen', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            rawContent: rawContent.trim(),
+            source: source.trim(),
+            category,
+            publicationType,
+            isPaid,
+            selectedSlotId,
+            channelName: activeProfile.name,
+            footerSignature: activeProfile.footerSignature,
+            selectedSlotLabel: currentSlot.label,
+          }),
+        });
+
+        const parsed = await parseJsonOrDetectStaticHost<
+          VerificationResult & { error?: string }
+        >(response);
+
+        if (parsed.isStaticHost) {
+          needsStaticFallback = true;
+        } else if (!response.ok || !parsed.data) {
+          setApiError(
+            parsed.data?.error ||
+              parsed.parseError ||
+              `Server returned HTTP ${response.status}.`,
+          );
+          return;
+        } else {
+          applyResultAndSlot(parsed.data);
+          return;
+        }
+      } catch {
+        needsStaticFallback = true;
+      }
+
+      if (needsStaticFallback) {
+        const localKey = geminiApiKey.trim();
+        if (localKey && !isOffline) {
+          const browserData = await runBrowserGeminiScreening({
+            apiKey: localKey,
+            profileName: activeProfile.name,
+            publicationType,
+            category,
+            isPaid,
+            selectedSlotId,
+            customSlotLabel: currentSlot.label,
+            footerSignature: activeProfile.footerSignature,
+            source: source.trim(),
+            rawContent: rawContent.trim(),
+          });
+          applyResultAndSlot(browserData);
+          showToast('Screened via local Gemini API Key (Static Hosting Mode).', 'info');
+          return;
+        }
+
+        // No server endpoint and no local Gemini API key: fall back cleanly to built-in offline engine
+        const offlineResult = runOfflineGatekeeper({
+          rawContent,
+          source,
           category,
           publicationType,
           isPaid,
           selectedSlotId,
-          channelName: activeProfile.name,
-          footerSignature: activeProfile.footerSignature,
-          selectedSlotLabel: currentSlot.label,
-        }),
-      });
-
-      const data = (await response.json()) as VerificationResult & { error?: string };
-
-      if (!response.ok) {
-        setApiError(data.error || `Server returned HTTP ${response.status}.`);
-        return;
-      }
-
-      initializeVerificationState(data);
-
-      if (data.finalSlotId !== selectedSlotId) {
-        const adSlot = getSlotById(data.finalSlotId, activeProfile.slots);
-        setSelectedSlotId(data.finalSlotId);
-        setAutoSlotNote(
-          `Automatically routed to ${adSlot.time} ${adSlot.label} due to promotional/sponsored classification.`,
+          profile: activeProfile,
+        });
+        applyResultAndSlot(offlineResult);
+        showToast(
+          'Static hosting detected — ran built-in offline Zimbabwe screening. Add an optional Gemini key in Channel Settings for AI screening.',
+          'info',
         );
       }
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Network error while screening submission. Please retry.';
+          : 'Error while screening submission. Please retry.';
       setApiError(msg);
     } finally {
       setIsGenerating(false);
@@ -587,34 +689,77 @@ export default function App() {
 
     setRefiningAction(action);
     try {
-      const response = await fetch('/api/editorial/refine', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          draftText: editedPost,
-          action,
-          isAdvert: result?.isAdvert ?? isPaid,
-          source: source.trim(),
-          category,
-          finalSlotId: result?.finalSlotId ?? selectedSlotId,
-          footerSignature: activeProfile.footerSignature,
-        }),
-      });
+      let needsStaticFallback = false;
 
-      const data = (await response.json()) as { refinedPost?: string; error?: string };
-      if (!response.ok || !data.refinedPost) {
-        setRefineError(data.error || `Refinement failed (HTTP ${response.status}).`);
-        return;
+      try {
+        const response = await fetch('/api/editorial/refine', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            draftText: editedPost,
+            action,
+            isAdvert: result?.isAdvert ?? isPaid,
+            source: source.trim(),
+            category,
+            finalSlotId: result?.finalSlotId ?? selectedSlotId,
+            footerSignature: activeProfile.footerSignature,
+          }),
+        });
+
+        const parsed = await parseJsonOrDetectStaticHost<{
+          refinedPost?: string;
+          error?: string;
+        }>(response);
+
+        if (parsed.isStaticHost) {
+          needsStaticFallback = true;
+        } else if (!response.ok || !parsed.data?.refinedPost) {
+          setRefineError(
+            parsed.data?.error ||
+              parsed.parseError ||
+              `Refinement failed (HTTP ${response.status}).`,
+          );
+          return;
+        } else {
+          setEditedPost(parsed.data.refinedPost);
+          showToast('Draft refined by Editorial Co-Pilot.');
+          return;
+        }
+      } catch {
+        needsStaticFallback = true;
       }
 
-      setEditedPost(data.refinedPost);
-      showToast('Draft refined by Editorial Co-Pilot.');
+      if (needsStaticFallback) {
+        const localKey = geminiApiKey.trim();
+        if (localKey) {
+          const browserRefined = await runBrowserGeminiRefinement({
+            apiKey: localKey,
+            draftText: editedPost,
+            action,
+            isAdvert: result?.isAdvert ?? isPaid,
+            source: source.trim(),
+            category,
+            finalSlotId: result?.finalSlotId ?? selectedSlotId,
+            footerSignature: activeProfile.footerSignature,
+          });
+          setEditedPost(browserRefined);
+          showToast('Refined via local Gemini API Key.', 'info');
+        } else {
+          const offlineRefined = applyOfflineRefinement(
+            editedPost,
+            action,
+            activeProfile.footerSignature,
+          );
+          setEditedPost(offlineRefined);
+          showToast('Refined with built-in offline Co-Pilot.', 'info');
+        }
+      }
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : 'Network error refining draft.';
+        err instanceof Error ? err.message : 'Error refining draft.';
       setRefineError(msg);
     } finally {
       setRefiningAction(null);
@@ -705,39 +850,79 @@ export default function App() {
           return;
         }
 
-        const response = await fetch('/api/whapi/publish', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${activeProfile.whapiToken.trim()}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            to: activeProfile.destination.trim(),
-            body: editedPost.trim(),
+        let usedStaticWhapiFallback = false;
+        let publishOk = false;
+        let publishStatus = 200;
+        let messageId: string | undefined;
+        let publishedAt: string | undefined;
+        let publishError: string | undefined;
+
+        try {
+          const response = await fetch('/api/whapi/publish', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${activeProfile.whapiToken.trim()}`,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              to: activeProfile.destination.trim(),
+              body: editedPost.trim(),
+              profileId: activeProfile.id,
+              publicationType,
+              checklist: checklistEntries,
+              editorSignOff,
+              destinationConfirmed,
+              authorizedProfiles,
+            }),
+          });
+
+          const parsed = await parseJsonOrDetectStaticHost<{
+            sent?: boolean;
+            messageId?: string;
+            publishedAt?: string;
+            error?: string;
+          }>(response);
+
+          if (parsed.isStaticHost) {
+            usedStaticWhapiFallback = true;
+          } else {
+            publishOk = response.ok;
+            publishStatus = response.status;
+            messageId = parsed.data?.messageId;
+            publishedAt = parsed.data?.publishedAt;
+            publishError = parsed.data?.error || parsed.parseError;
+          }
+        } catch {
+          usedStaticWhapiFallback = true;
+        }
+
+        if (usedStaticWhapiFallback) {
+          const direct = await publishWhapiDirectFromBrowser({
+            token: activeProfile.whapiToken,
+            to: activeProfile.destination,
+            body: editedPost,
             profileId: activeProfile.id,
             publicationType,
             checklist: checklistEntries,
             editorSignOff,
             destinationConfirmed,
             authorizedProfiles,
-          }),
-        });
-
-        const data = (await response.json()) as {
-          sent?: boolean;
-          messageId?: string;
-          publishedAt?: string;
-          error?: string;
-        };
+          });
+          publishOk = direct.ok;
+          publishStatus = direct.status;
+          messageId = direct.messageId;
+          publishedAt = direct.publishedAt;
+          publishError = direct.error;
+        }
 
         setIsPublishModalOpen(false);
 
-        if (!response.ok) {
-          const detail = data.error || `HTTP ${response.status} error.`;
+        if (!publishOk) {
+          const detail = publishError || `HTTP ${publishStatus} error.`;
           setPublishOutcome({
             type: 'error',
-            message: `Publishing rejected (${response.status}): ${detail}`,
+            message: `Publishing rejected (${publishStatus}): ${detail}`,
           });
           return;
         }
@@ -747,53 +932,88 @@ export default function App() {
           channelName: activeProfile.name,
           destinationType: activeProfile.destinationType,
           message: `Delivered to ${activeProfile.name} (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.`,
-          messageId: data.messageId,
-          publishedAt: data.publishedAt,
+          messageId,
+          publishedAt,
           slotId,
         });
         showToast(`Published live to ${activeProfile.name}!`);
         return;
       }
 
-      // Server-side validation for web_github_export and editorial_queue releases
-      const validateRes = await fetch('/api/editorial/validate-release', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({
-          body: editedPost.trim(),
-          profileId: activeProfile.id,
-          destination: activeProfile.destination,
+      // Server-side validation (with static-host shared validation fallback) for web_github_export and editorial_queue releases
+      let releaseApproved = false;
+      let releaseTimestamp = new Date().toISOString();
+      let releaseError: string | undefined;
+      let releaseStatus = 200;
+      let usedStaticValidateFallback = false;
+
+      try {
+        const validateRes = await fetch('/api/editorial/validate-release', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            body: editedPost.trim(),
+            profileId: activeProfile.id,
+            destination: activeProfile.destination,
+            publicationType,
+            checklist: checklistEntries,
+            editorSignOff,
+            destinationConfirmed,
+            authorizedProfiles,
+          }),
+        });
+
+        const parsed = await parseJsonOrDetectStaticHost<{
+          approved?: boolean;
+          releasedAt?: string;
+          error?: string;
+        }>(validateRes);
+
+        if (parsed.isStaticHost) {
+          usedStaticValidateFallback = true;
+        } else {
+          releaseApproved = Boolean(validateRes.ok && parsed.data?.approved);
+          releaseStatus = validateRes.status;
+          releaseTimestamp = parsed.data?.releasedAt ?? releaseTimestamp;
+          releaseError = parsed.data?.error || parsed.parseError;
+        }
+      } catch {
+        usedStaticValidateFallback = true;
+      }
+
+      if (usedStaticValidateFallback) {
+        const localGate = validateBeforePublish({
+          draftText: editedPost.trim(),
           publicationType,
           checklist: checklistEntries,
           editorSignOff,
           destinationConfirmed,
+          targetProfileId: activeProfile.id,
+          targetDestination: activeProfile.destination,
           authorizedProfiles,
-        }),
-      });
-
-      const validateData = (await validateRes.json()) as {
-        approved?: boolean;
-        releasedAt?: string;
-        error?: string;
-      };
+        });
+        releaseApproved = localGate.valid;
+        releaseStatus = localGate.valid ? 200 : 400;
+        releaseError = localGate.errors[0];
+      }
 
       setIsPublishModalOpen(false);
 
-      if (!validateRes.ok || !validateData.approved) {
+      if (!releaseApproved) {
         setPublishOutcome({
           type: 'error',
           message:
-            validateData.error ||
-            `Server release gate rejected dispatch (HTTP ${validateRes.status}).`,
+            releaseError ||
+            `Release gate rejected dispatch (HTTP ${releaseStatus}).`,
         });
         return;
       }
 
       const verifiedCount = checklistEntries.filter(isChecklistEntryVerified).length;
-      const releasedAt = validateData.releasedAt ?? new Date().toISOString();
+      const releasedAt = releaseTimestamp;
 
       if (activeProfile.destinationType === 'web_github_export') {
         const frontmatter = [
@@ -1066,6 +1286,7 @@ export default function App() {
         isOpen={isSettingsOpen}
         profiles={profiles}
         activeProfileId={activeProfile.id}
+        geminiApiKey={geminiApiKey}
         onSaveProfiles={handleSaveProfiles}
         onClose={() => setIsSettingsOpen(false)}
       />

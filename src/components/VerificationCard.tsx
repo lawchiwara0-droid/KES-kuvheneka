@@ -174,6 +174,14 @@ export function VerificationCard({
                 <span className="text-xs font-mono text-amber-300">Offline Rule Screening</span>
               </>
             )}
+            {result.engineMode === 'browser_gemini' && (
+              <>
+                <span aria-hidden="true" className="text-xs text-[#64748B]">
+                  ·
+                </span>
+                <span className="text-xs font-mono text-sky-300">Browser Gemini (Static Host)</span>
+              </>
+            )}
             {result.requiredFieldsCheck.length > 0 && (
               <>
                 <span aria-hidden="true" className="text-xs text-[#64748B]">

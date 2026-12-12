@@ -279,7 +279,7 @@ export interface VerificationResult {
   requiredFieldsCheck: RequiredFieldCheck[];
   factCheckChecklist: FactCheckItem[];
   formattedPost: string;
-  engineMode?: 'gemini' | 'offline';
+  engineMode?: 'gemini' | 'browser_gemini' | 'offline';
 }
 
 export interface PublishOutcome {
@@ -312,6 +312,7 @@ export const STORAGE_KEYS = {
   ACTIVE_PROFILE_ID: 'kuvheneka_active_profile_id',
   EDITORIAL_QUEUE: 'kuvheneka_editorial_queue_v1',
   DRAFT_CACHE: 'kuvheneka_offline_draft_cache',
+  GEMINI_API_KEY: 'kuvheneka_gemini_api_key_local',
 } as const;
 
 export const CATEGORIES: CategoryOption[] = [
