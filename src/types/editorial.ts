@@ -2,6 +2,17 @@ export type CategoryId = 'jobs' | 'news' | 'business' | 'tips' | 'audio';
 
 export type SlotId = 'morning' | 'midday' | 'evening' | 'adverts';
 
+export type PublicationTypeId =
+  | 'channel_bulletin'
+  | 'news_article'
+  | 'sponsored_post'
+  | 'community_notice';
+
+export type DestinationType =
+  | 'whatsapp_channel'
+  | 'web_github_export'
+  | 'editorial_queue';
+
 export type VerificationStatus = 'pass' | 'warning' | 'missing_info';
 
 export type ScamRiskScore = 'low_risk' | 'verify_source' | 'high_scam_alert';
@@ -14,21 +25,62 @@ export type FactCategory = 'date' | 'figure' | 'name' | 'location' | 'contact' |
 
 export const DEVELOPER_CREDIT = 'Created by Lawson Chiwara' as const;
 
-export const AGENT_SLOT_LABELS: Record<SlotId, string> = {
-  morning: '07:30 Jobs & Opportunities',
-  midday: '12:30 Midday Bulletin',
-  evening: '18:30 Evening News',
-  adverts: '19:30 Sponsored Ad',
-};
+export const DEFAULT_CHANNEL_ID = '120363414159718273@newsletter';
 
-export interface CategoryOption {
-  id: CategoryId;
-  emoji: string;
+export interface PublicationTypeOption {
+  id: PublicationTypeId;
   label: string;
-  requiredSummary: string;
+  shortLabel: string;
+  description: string;
+  approvalRequirement: string;
+  forcesAdvert: boolean;
+  requiresEditorSignOff: boolean;
 }
 
-export interface BroadcastSlot {
+export const PUBLICATION_TYPES: PublicationTypeOption[] = [
+  {
+    id: 'channel_bulletin',
+    label: 'Channel Bulletin',
+    shortLabel: 'Bulletin',
+    description: 'Fast daily updates, weather watch, and service alerts.',
+    approvalRequirement: 'Requires source attribution, verified checklist notes, and no unresolved placeholders.',
+    forcesAdvert: false,
+    requiresEditorSignOff: false,
+  },
+  {
+    id: 'news_article',
+    label: 'News Article',
+    shortLabel: 'News Article',
+    description: 'Investigative or news reporting (e.g., Lowveld Checkpoint).',
+    approvalRequirement: 'Requires full source corroboration, all checklist evidence notes, and explicit Editor Sign-Off.',
+    forcesAdvert: false,
+    requiresEditorSignOff: true,
+  },
+  {
+    id: 'sponsored_post',
+    label: 'Sponsored Post',
+    shortLabel: 'Sponsored',
+    description: 'Commercial promotion or paid client announcement.',
+    approvalRequirement: 'Automatically tagged *ADVERT* / sponsored disclosure and routed to the sponsored slot.',
+    forcesAdvert: true,
+    requiresEditorSignOff: false,
+  },
+  {
+    id: 'community_notice',
+    label: 'Community Notice',
+    shortLabel: 'Community Notice',
+    description: 'Civic, school, church, or verified job/opportunity notices.',
+    approvalRequirement: 'Requires mandatory deadline, contact verification, and evidence notes.',
+    forcesAdvert: false,
+    requiresEditorSignOff: false,
+  },
+];
+
+export function getPublicationTypeById(id: PublicationTypeId): PublicationTypeOption {
+  return PUBLICATION_TYPES.find((p) => p.id === id) ?? PUBLICATION_TYPES[0];
+}
+
+export interface ChannelSlotConfig {
   id: SlotId;
   time: string;
   minutesFromMidnight: number;
@@ -36,6 +88,146 @@ export interface BroadcastSlot {
   label: string;
   shortLabel: string;
   isAdvertSlot: boolean;
+}
+
+export interface ChannelProfile {
+  id: string;
+  name: string;
+  tagline: string;
+  destinationType: DestinationType;
+  destination: string;
+  whapiToken: string;
+  footerSignature: string;
+  slots: ChannelSlotConfig[];
+  isDefault: boolean;
+  isBuiltIn?: boolean;
+}
+
+export const KUVHENEKA_DEFAULT_SLOTS: ChannelSlotConfig[] = [
+  {
+    id: 'morning',
+    time: '07:30',
+    minutesFromMidnight: 7 * 60 + 30,
+    emoji: '🌅',
+    label: 'Morning Brief',
+    shortLabel: 'Morning Brief',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'midday',
+    time: '12:30',
+    minutesFromMidnight: 12 * 60 + 30,
+    emoji: '☀️',
+    label: 'Midday Bulletin',
+    shortLabel: 'Midday Bulletin',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'evening',
+    time: '18:30',
+    minutesFromMidnight: 18 * 60 + 30,
+    emoji: '🌆',
+    label: 'Evening News',
+    shortLabel: 'Evening News',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'adverts',
+    time: '19:30',
+    minutesFromMidnight: 19 * 60 + 30,
+    emoji: '📢',
+    label: 'Scheduled Advertisements',
+    shortLabel: 'Sponsored Ads',
+    isAdvertSlot: true,
+  },
+];
+
+export const LOWVELD_DEFAULT_SLOTS: ChannelSlotConfig[] = [
+  {
+    id: 'morning',
+    time: '08:00',
+    minutesFromMidnight: 8 * 60,
+    emoji: '🗞️',
+    label: 'Morning Desk Dispatch',
+    shortLabel: 'Morning Dispatch',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'midday',
+    time: '13:00',
+    minutesFromMidnight: 13 * 60,
+    emoji: '🔎',
+    label: 'Midday Accountability Check',
+    shortLabel: 'Midday Check',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'evening',
+    time: '17:30',
+    minutesFromMidnight: 17 * 60 + 30,
+    emoji: '📰',
+    label: 'Evening Investigative Report',
+    shortLabel: 'Evening Report',
+    isAdvertSlot: false,
+  },
+  {
+    id: 'adverts',
+    time: '19:00',
+    minutesFromMidnight: 19 * 60,
+    emoji: '📢',
+    label: 'Sponsored Notice',
+    shortLabel: 'Sponsored Notice',
+    isAdvertSlot: true,
+  },
+];
+
+export const DEFAULT_CHANNEL_PROFILES: ChannelProfile[] = [
+  {
+    id: 'kuvheneka',
+    name: 'Kuvheneka',
+    tagline: 'Shining a light on jobs, news & opportunities.',
+    destinationType: 'whatsapp_channel',
+    destination: DEFAULT_CHANNEL_ID,
+    whapiToken: '',
+    footerSignature: [
+      '━━━━━━━━━━━━━━',
+      '*KUVHENEKA*',
+      '_Shining a light on jobs, news & opportunities._ ✨',
+    ].join('\n'),
+    slots: KUVHENEKA_DEFAULT_SLOTS.map((s) => ({ ...s })),
+    isDefault: true,
+    isBuiltIn: true,
+  },
+  {
+    id: 'lowveld-checkpoint',
+    name: 'Lowveld Checkpoint',
+    tagline: 'Independent Lowveld public-interest & accountability reporting.',
+    destinationType: 'editorial_queue',
+    destination: 'lowveld-checkpoint/release-queue',
+    whapiToken: '',
+    footerSignature: [
+      '━━━━━━━━━━━━━━',
+      '*LOWVELD CHECKPOINT*',
+      '_Independent Lowveld reporting & civic accountability._',
+    ].join('\n'),
+    slots: LOWVELD_DEFAULT_SLOTS.map((s) => ({ ...s })),
+    isDefault: false,
+    isBuiltIn: true,
+  },
+];
+
+export const AGENT_SLOT_LABELS: Record<SlotId, string> = {
+  morning: '07:30 Morning Brief / Jobs & Opportunities',
+  midday: '12:30 Midday Bulletin',
+  evening: '18:30 Evening News',
+  adverts: '19:30 Sponsored Advertisements',
+};
+
+export interface CategoryOption {
+  id: CategoryId;
+  emoji: string;
+  label: string;
+  requiredSummary: string;
 }
 
 export interface EditorialFlag {
@@ -55,12 +247,25 @@ export interface FactCheckItem {
   category: FactCategory;
 }
 
+export interface HumanChecklistEntry {
+  claim: string;
+  category: FactCategory;
+  checked: boolean;
+  evidenceNote: string;
+}
+
+export interface EditorSignOff {
+  confirmed: boolean;
+  note: string;
+}
+
 export interface VerificationResult {
   status: VerificationStatus;
   statusSummary: string;
   scamRiskScore: ScamRiskScore;
   scamRiskReason: string;
   scamRedFlags: string[];
+  publicationType: PublicationTypeId;
   recommendedSlotId: SlotId;
   recommendedSlotLabel: string;
   recommendedSlotReason: string;
@@ -77,24 +282,35 @@ export interface VerificationResult {
   engineMode?: 'gemini' | 'offline';
 }
 
-export interface WhapiSettings {
-  apiToken: string;
-  channelId: string;
-}
-
 export interface PublishOutcome {
   type: 'success' | 'error';
   message: string;
   messageId?: string;
   publishedAt?: string;
   slotId?: SlotId;
+  channelName?: string;
+  destinationType?: DestinationType;
 }
 
-export const DEFAULT_CHANNEL_ID = '120363414159718273@newsletter';
+export interface QueuedEditorialItem {
+  id: string;
+  channelId: string;
+  channelName: string;
+  publicationType: PublicationTypeId;
+  slotId: SlotId;
+  slotLabel: string;
+  body: string;
+  verifiedCount: number;
+  totalChecklistCount: number;
+  queuedAt: string;
+}
 
 export const STORAGE_KEYS = {
   API_TOKEN: 'kuvheneka_whapi_api_token',
   CHANNEL_ID: 'kuvheneka_whapi_channel_id',
+  PROFILES: 'kuvheneka_channel_profiles_v1',
+  ACTIVE_PROFILE_ID: 'kuvheneka_active_profile_id',
+  EDITORIAL_QUEUE: 'kuvheneka_editorial_queue_v1',
   DRAFT_CACHE: 'kuvheneka_offline_draft_cache',
 } as const;
 
@@ -131,47 +347,13 @@ export const CATEGORIES: CategoryOption[] = [
   },
 ];
 
-export const BROADCAST_SLOTS: BroadcastSlot[] = [
-  {
-    id: 'morning',
-    time: '07:30',
-    minutesFromMidnight: 7 * 60 + 30,
-    emoji: '🌅',
-    label: 'Morning Brief + Weather Watch',
-    shortLabel: 'Morning Brief',
-    isAdvertSlot: false,
-  },
-  {
-    id: 'midday',
-    time: '12:30',
-    minutesFromMidnight: 12 * 60 + 30,
-    emoji: '☀️',
-    label: 'Midday Update',
-    shortLabel: 'Midday Update',
-    isAdvertSlot: false,
-  },
-  {
-    id: 'evening',
-    time: '18:30',
-    minutesFromMidnight: 18 * 60 + 30,
-    emoji: '🌆',
-    label: 'Evening Review',
-    shortLabel: 'Evening Review',
-    isAdvertSlot: false,
-  },
-  {
-    id: 'adverts',
-    time: '19:30',
-    minutesFromMidnight: 19 * 60 + 30,
-    emoji: '📢',
-    label: 'Scheduled advertisements',
-    shortLabel: 'Scheduled Ads',
-    isAdvertSlot: true,
-  },
-];
+export const BROADCAST_SLOTS: ChannelSlotConfig[] = KUVHENEKA_DEFAULT_SLOTS;
 
-export function getSlotById(id: SlotId): BroadcastSlot {
-  return BROADCAST_SLOTS.find((s) => s.id === id) ?? BROADCAST_SLOTS[0];
+export function getSlotById(
+  id: SlotId,
+  slots: ChannelSlotConfig[] = KUVHENEKA_DEFAULT_SLOTS,
+): ChannelSlotConfig {
+  return slots.find((s) => s.id === id) ?? slots[0] ?? KUVHENEKA_DEFAULT_SLOTS[0];
 }
 
 export function getCategoryById(id: CategoryId): CategoryOption {
@@ -210,12 +392,13 @@ export function getHarareTimeInfo(now: Date = new Date()): {
 
 export function selectNextHarareSlot(
   isPaid: boolean,
+  slots: ChannelSlotConfig[] = KUVHENEKA_DEFAULT_SLOTS,
   now: Date = new Date(),
 ): { slotId: SlotId; dayLabel: 'today' | 'tomorrow'; harareTime: string } {
   const { formattedTime, minutesFromMidnight } = getHarareTimeInfo(now);
 
   if (isPaid) {
-    const adSlot = getSlotById('adverts');
+    const adSlot = getSlotById('adverts', slots);
     return {
       slotId: 'adverts',
       dayLabel: minutesFromMidnight < adSlot.minutesFromMidnight ? 'today' : 'tomorrow',
@@ -223,7 +406,7 @@ export function selectNextHarareSlot(
     };
   }
 
-  const editorialSlots = BROADCAST_SLOTS.filter((s) => !s.isAdvertSlot);
+  const editorialSlots = slots.filter((s) => !s.isAdvertSlot);
   const upcoming = editorialSlots.find((s) => s.minutesFromMidnight > minutesFromMidnight);
   if (upcoming) {
     return {
@@ -242,6 +425,7 @@ export function selectNextHarareSlot(
 
 export interface SampleBrief {
   label: string;
+  publicationType: PublicationTypeId;
   category: CategoryId;
   source: string;
   isPaid: boolean;
@@ -251,6 +435,7 @@ export interface SampleBrief {
 export const SAMPLE_BRIEFS: SampleBrief[] = [
   {
     label: 'Job Listing',
+    publicationType: 'community_notice',
     category: 'jobs',
     source: 'Econet Wireless Careers Portal (careers.econet.co.zw)',
     isPaid: false,
@@ -259,6 +444,7 @@ export const SAMPLE_BRIEFS: SampleBrief[] = [
   },
   {
     label: 'Community Notice',
+    publicationType: 'channel_bulletin',
     category: 'news',
     source: 'City of Harare Water Department Notice',
     isPaid: false,
@@ -267,9 +453,10 @@ export const SAMPLE_BRIEFS: SampleBrief[] = [
   },
   {
     label: 'Promo Test',
+    publicationType: 'sponsored_post',
     category: 'business',
     source: 'Direct Submission',
-    isPaid: false,
+    isPaid: true,
     rawContent:
       'BIG DECEMBER SALE!! Kwekwe Solar Hub is slashing prices on 3kVA hybrid inverter kits from $1,150 down to $899 this week only! Includes 2x 450W panels + installation within Midlands. Visit Shop 4 Robert Mugabe Way, Kwekwe or WhatsApp +263 77 412 8890 to book yours TODAY before stock runs out!',
   },

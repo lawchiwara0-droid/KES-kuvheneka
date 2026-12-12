@@ -5,6 +5,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import {
+  DEFAULT_CHANNEL_PROFILES,
+  PUBLICATION_TYPES,
+  type DestinationType,
+  type EditorSignOff,
+  type HumanChecklistEntry,
+  type PublicationTypeId,
+} from './src/types/editorial.ts';
+import {
+  WHATSAPP_CHANNEL_JID_PATTERN,
+  validateBeforePublish,
+  type AuthorizedDestinationProfile,
+} from './src/shared/publishValidation.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,7 +27,7 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const WHAPI_TEXT_ENDPOINT = 'https://gate.whapi.cloud/messages/text';
 
-const SIGNATURE_FOOTER = [
+const DEFAULT_SIGNATURE_FOOTER = [
   '━━━━━━━━━━━━━━',
   '*KUVHENEKA*',
   '_Shining a light on jobs, news & opportunities._ ✨',
@@ -27,6 +40,10 @@ const VALID_CATEGORIES = new Set([
   'tips',
   'audio',
 ]);
+
+const VALID_PUBLICATION_TYPES = new Set<PublicationTypeId>(
+  PUBLICATION_TYPES.map((p) => p.id),
+);
 
 const CATEGORY_META: Record<
   string,
@@ -81,25 +98,25 @@ const SLOT_META: Record<string, { time: string; emoji: string; label: string; he
   morning: {
     time: '07:30',
     emoji: '🌅',
-    label: 'Morning Brief + Weather Watch',
-    header: '🌅 *MORNING BRIEF + WEATHER WATCH*',
+    label: 'Morning Brief',
+    header: '🌅 *MORNING BRIEF*',
   },
   midday: {
     time: '12:30',
     emoji: '☀️',
-    label: 'Midday Update',
-    header: '☀️ *MIDDAY UPDATE*',
+    label: 'Midday Bulletin',
+    header: '☀️ *MIDDAY BULLETIN*',
   },
   evening: {
     time: '18:30',
     emoji: '🌆',
-    label: 'Evening Review',
-    header: '🌆 *EVENING REVIEW*',
+    label: 'Evening News',
+    header: '🌆 *EVENING NEWS*',
   },
   adverts: {
     time: '19:30',
     emoji: '📢',
-    label: 'Scheduled advertisements',
+    label: 'Scheduled Advertisements',
     header: '📢 *SCHEDULED ADVERTISEMENT*',
   },
 };
@@ -109,11 +126,30 @@ const MAX_SOURCE_CHARS = 500;
 const MAX_POST_BODY_CHARS = 65536;
 
 const AGENT_SLOT_LABELS: Record<string, string> = {
-  morning: '07:30 Jobs & Opportunities',
+  morning: '07:30 Morning Brief / Jobs & Opportunities',
   midday: '12:30 Midday Bulletin',
   evening: '18:30 Evening News',
-  adverts: '19:30 Sponsored Ad',
+  adverts: '19:30 Sponsored Advertisements',
 };
+
+const VALID_DESTINATION_TYPES = new Set<DestinationType>([
+  'whatsapp_channel',
+  'web_github_export',
+  'editorial_queue',
+]);
+
+// Server-side registry of authorized channel profiles (never accepts arbitrary recipients/group JIDs)
+const authorizedProfilesMap = new Map<string, AuthorizedDestinationProfile>(
+  DEFAULT_CHANNEL_PROFILES.map((p) => [
+    p.id,
+    {
+      id: p.id,
+      name: p.name,
+      destinationType: p.destinationType,
+      destination: p.destination,
+    },
+  ]),
+);
 
 interface AuditResponse {
   status: 'pass' | 'warning' | 'missing_info';
@@ -162,22 +198,23 @@ function normalizeWhatsAppPost(
     category: string;
     finalSlotId: string;
     source: string;
+    footerSignature?: string;
   },
 ): string {
   let text = rawFormatted.replace(/\r\n/g, '\n').trim();
 
-  // Strip any partial/duplicate signature footer Gemini may have included so we append the exact one
+  // Strip any partial/duplicate signature footer Gemini may have included so we append the active profile's exact footer
   text = text
-    .replace(/\n*[━─—-]{5,}\s*\n\*?KUVHENEKA\*?[\s\S]*$/i, '')
+    .replace(/\n*[━─—-]{5,}\s*\n\*?(?:KUVHENEKA|LOWVELD CHECKPOINT|[A-Z0-9\s]{3,40})\*?[\s\S]*$/i, '')
     .trim();
 
   const catInfo = CATEGORY_META[options.category] ?? CATEGORY_META.news;
+  const footer = options.footerSignature?.trim() || DEFAULT_SIGNATURE_FOOTER;
 
-  // Enforce prominent *ADVERT* at top when paid or promotional
+  // Enforce prominent *ADVERT* at top when paid, Sponsored Post, or promotional
   if (options.isAdvert) {
     const startsWithAdvert = /^\*ADVERT\*/i.test(text);
     if (!startsWithAdvert) {
-      // Remove any leading unformatted ADVERT line
       text = text.replace(/^(\*?ADVERT\*?\s*[|:\-–—]?\s*)/i, '').trim();
       const hasHeaderLine =
         text.startsWith(catInfo.emoji) || text.startsWith('📢');
@@ -188,14 +225,13 @@ function normalizeWhatsAppPost(
       }
     }
   } else {
-    // Ensure non-advert includes 📌 *Source:* when source is provided
     const hasSourceLine = /📌\s*\*?Source:?\*?/i.test(text);
     if (!hasSourceLine && options.source.trim().length > 0) {
       text = `${text}\n\n📌 *Source:* ${options.source.trim()}`;
     }
   }
 
-  return `${text}\n\n${SIGNATURE_FOOTER}`;
+  return `${text}\n\n${footer}`;
 }
 
 async function generateWithRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
@@ -252,13 +288,61 @@ function extractGeminiError(err: unknown): { status: number; message: string } {
   return { status: 502, message: 'Failed to process editorial verification request.' };
 }
 
+function sanitizeAuthorizedProfiles(rawProfiles: unknown): AuthorizedDestinationProfile[] {
+  if (!Array.isArray(rawProfiles)) return [];
+  const valid: AuthorizedDestinationProfile[] = [];
+  for (const item of rawProfiles) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const id = typeof obj.id === 'string' ? obj.id.trim() : '';
+    const name = typeof obj.name === 'string' ? obj.name.trim() : '';
+    const destinationType = obj.destinationType as DestinationType;
+    const destination = typeof obj.destination === 'string' ? obj.destination.trim() : '';
+
+    if (!id || !name || !destination || !VALID_DESTINATION_TYPES.has(destinationType)) {
+      continue;
+    }
+    if (destinationType === 'whatsapp_channel' && !WHATSAPP_CHANNEL_JID_PATTERN.test(destination)) {
+      continue;
+    }
+    valid.push({ id, name, destinationType, destination });
+  }
+  return valid;
+}
+
+function getAuthorizedProfileList(): AuthorizedDestinationProfile[] {
+  return Array.from(authorizedProfilesMap.values());
+}
+
 async function createServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '128kb' }));
+  app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
+  });
+
+  // Sync saved non-secret channel profiles from client settings into server allowlist
+  app.post('/api/channels/sync', (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown> | undefined;
+    if (!body || !Array.isArray(body.profiles)) {
+      res.status(400).json({ error: 'Expected profiles array.' });
+      return;
+    }
+
+    const sanitized = sanitizeAuthorizedProfiles(body.profiles);
+    if (sanitized.length === 0) {
+      res.status(400).json({ error: 'No valid channel profiles supplied.' });
+      return;
+    }
+
+    authorizedProfilesMap.clear();
+    for (const profile of sanitized) {
+      authorizedProfilesMap.set(profile.id, profile);
+    }
+
+    res.json({ ok: true, authorizedCount: authorizedProfilesMap.size });
   });
 
   app.get('/api/weather/zim', async (_req: Request, res: Response) => {
@@ -364,11 +448,29 @@ async function createServer() {
       const rawContent = typeof body.rawContent === 'string' ? body.rawContent.trim() : '';
       const source = typeof body.source === 'string' ? body.source.trim() : '';
       const category = typeof body.category === 'string' ? body.category : '';
-      const isPaid = body.isPaid === true;
+      const publicationType: PublicationTypeId =
+        typeof body.publicationType === 'string' &&
+        VALID_PUBLICATION_TYPES.has(body.publicationType as PublicationTypeId)
+          ? (body.publicationType as PublicationTypeId)
+          : 'channel_bulletin';
+      const isPaid = body.isPaid === true || publicationType === 'sponsored_post';
       const selectedSlotId = typeof body.selectedSlotId === 'string' ? body.selectedSlotId : '';
 
+      const profileName =
+        typeof body.channelName === 'string' && body.channelName.trim()
+          ? body.channelName.trim()
+          : 'Kuvheneka';
+      const footerSignature =
+        typeof body.footerSignature === 'string' && body.footerSignature.trim()
+          ? body.footerSignature.trim()
+          : DEFAULT_SIGNATURE_FOOTER;
+      const customSlotLabel =
+        typeof body.selectedSlotLabel === 'string' && body.selectedSlotLabel.trim()
+          ? body.selectedSlotLabel.trim()
+          : undefined;
+
       if (!rawContent) {
-        res.status(400).json({ error: 'Please paste raw content before generating a post.' });
+        res.status(400).json({ error: 'Please paste raw content before running screening.' });
         return;
       }
       if (rawContent.length > MAX_RAW_CONTENT_CHARS) {
@@ -393,7 +495,7 @@ async function createServer() {
       }
       if (!isPaid && !source) {
         res.status(400).json({
-          error: 'Source / Reference is mandatory for non-advert posts.',
+          error: 'Source / Reference is mandatory for non-advert publications.',
         });
         return;
       }
@@ -408,62 +510,76 @@ async function createServer() {
 
       const catMeta = CATEGORY_META[category];
       const slotMeta = SLOT_META[selectedSlotId];
+      const pubMeta = PUBLICATION_TYPES.find((p) => p.id === publicationType) ?? PUBLICATION_TYPES[0];
+      const activeHeader = customSlotLabel
+        ? `${slotMeta.emoji} *${customSlotLabel.toUpperCase()}*`
+        : slotMeta.header;
 
       const systemInstruction = [
-        'You are the Kuvheneka Gatekeeper & Desk Editor AI Agent for "Kuvheneka", a trusted Zimbabwean/Southern African WhatsApp Channel ("Shining a light on jobs, news & opportunities").',
-        'Your job is to rigorously audit raw editorial submissions for Zimbabwean scam/fraud red flags, provenance, completeness, and promotional intent, recommend the optimal CAT broadcast slot, and rewrite verified material into crisp, punchy WhatsApp formatting.',
+        `You are the Automated Editorial Screening & Formatting Agent for "${profileName}" inside Kuvheneka Editorial Studio.`,
+        'CRITICAL PRINCIPLE: You perform AUTOMATED SCREENING ONLY — you NEVER establish or certify truth. Human source verification is required before publication. Never write phrases claiming the post is "fact-checked" or "verified by AI"; instead describe results as automated screening checks requiring human verification.',
         '',
-        'STRICT EDITORIAL & SCAM-CHECK RULES:',
-        '1. ZIMBABWEAN SCAM & PROVENANCE RISK AUDIT (scamRiskScore):',
-        '   - Explicitly scan for Zimbabwean job, bursary, tender, and opportunity scam red flags:',
-        '     * Upfront payment requests via EcoCash, InnBucks, OneMoney, Mukuru, Zipit, or cash for registration, application processing, medicals, uniforms, clearance, or "shortlisting".',
-        '     * Generic free email addresses (@gmail.com, @yahoo.com, @hotmail.com, @outlook.com) or unverified personal WhatsApp numbers claiming to recruit for major corporates, parastatals, banks, mines, UN/NGOs, or government ministries.',
+        'PUBLICATION TYPE RULES:',
+        `- Current Publication Type: ${pubMeta.label} — ${pubMeta.description}`,
+        `- Approval Requirement: ${pubMeta.approvalRequirement}`,
+        publicationType === 'news_article'
+          ? '- Because this is a News Article, flag any single-source claims, unattributed quotes, or allegations needing independent corroboration and senior editor sign-off.'
+          : '',
+        publicationType === 'community_notice'
+          ? '- Because this is a Community Notice, strictly check for explicit closing dates/deadlines and verifiable contact channels.'
+          : '',
+        publicationType === 'sponsored_post'
+          ? '- Because this is a Sponsored Post, treat it as an advert with *ADVERT* disclosure and route to the sponsored slot.'
+          : '',
+        '',
+        'STRICT SCREENING & SCAM-CHECK RULES:',
+        '1. ZIMBABWEAN SCAM & PROVENANCE SCREENING (scamRiskScore):',
+        '   - Scan for Zimbabwean job, bursary, tender, and opportunity scam red flags:',
+        '     * Upfront payment requests via EcoCash, InnBucks, OneMoney, Mukuru, Zipit, or cash for registration, application processing, medicals, uniforms, or shortlisting.',
+        '     * Generic free email addresses (@gmail.com, @yahoo.com, @hotmail.com, @outlook.com) or personal WhatsApp numbers claiming to recruit for major corporates, parastatals, banks, mines, UN/NGOs, or government ministries.',
         '     * Missing closing dates/deadlines or expired/recycled dates from previous years.',
-        '     * Recycled viral forward language ("Forwarded many times", "share to 10 groups", vague "urgent massive hiring" with zero verifiable corporate domain or physical office).',
-        '   - Set scamRiskScore = "high_scam_alert" if ANY upfront payment/EcoCash/InnBucks fee is requested, a major corporate/NGO/ministry uses a suspicious Gmail/personal WhatsApp for recruitment, or clear phishing/fraud indicators exist.',
-        '   - Set scamRiskScore = "verify_source" if source provenance is thin, deadlines/application channels are incomplete, recycled forward cues appear, or claims need official corroboration.',
-        '   - Set scamRiskScore = "low_risk" ONLY when provenance is clear, official channels/domains match the organization, deadlines/details are coherent, and zero scam indicators appear.',
-        '   - Populate scamRedFlags with concise, specific bullet strings describing every detected red flag (empty array if none).',
+        '     * Recycled viral forward language ("Forwarded many times", "share to 10 groups").',
+        '   - Set scamRiskScore = "high_scam_alert" if upfront fees, suspicious Gmail/personal WhatsApp for major employers, or clear fraud markers exist.',
+        '   - Set scamRiskScore = "verify_source" if source provenance is thin, deadlines/application channels are incomplete, recycled forward cues appear, or primary corroboration is needed.',
+        '   - Set scamRiskScore = "low_risk" ONLY when no automated scam flags are detected (human source verification is still required!).',
+        '   - In statusSummary and scamRiskReason, frame clean results accurately (e.g., "Automated screening found no scam flags; human primary source verification is required before publication.").',
         '',
         '2. ADVERT & PROMO DETECTION:',
-        '   - If the Paid/Sponsored toggle is ON, OR if the raw text is clearly promotional/advertising (selling goods/services, sales discounts, "buy now", "order today", paid event tickets, commercial brand promotion, affiliate pitches, business self-promotion with pricing/WhatsApp order links), set detectedAsPromotional = true and briefly explain why in promotionalReason.',
-        '   - Genuine job vacancies from employers and neutral public-interest community notices are NOT adverts unless the Paid/Sponsored toggle is explicitly ON.',
-        '   - When isPaid is true OR detectedAsPromotional is true, the post MUST be treated as an ADVERT: start formattedPost with `*ADVERT* | ' +
+        '   - If Publication Type is Sponsored Post, Paid/Sponsored toggle is ON, OR raw text is clearly commercial/promotional advertising, set detectedAsPromotional = true and briefly explain why.',
+        '   - When isPaid is true OR detectedAsPromotional is true, start formattedPost with `*ADVERT* | ' +
           `${catMeta.emoji} *${catMeta.headerTitle}*` +
-          '` (or `*ADVERT* | 📢 *SCHEDULED ADVERTISEMENT*` if general advert).',
+          '`.',
         '',
         '3. RECOMMENDED CAT BROADCAST SLOT (recommendedSlotId):',
-        '   - Choose the best fit among Kuvheneka\'s 4 CAT slots:',
-        '     * "morning" -> 07:30 Jobs & Opportunities (job openings, bursaries, scholarships, morning weather watch, urgent commuter/utility alerts)',
-        '     * "midday" -> 12:30 Midday Bulletin (daytime community notices, useful guides, public updates, mid-day bulletins)',
-        '     * "evening" -> 18:30 Evening News (evening news roundups, major public-interest audio/statements, end-of-day wrap)',
-        '     * "adverts" -> 19:30 Sponsored Ad (MUST be chosen if isPaid is true or detectedAsPromotional is true)',
+        '   - "morning" -> 07:30 Morning Brief / Jobs & Opportunities',
+        '   - "midday" -> 12:30 Midday Bulletin',
+        '   - "evening" -> 18:30 Evening News (including investigative News Articles)',
+        '   - "adverts" -> 19:30 Sponsored Advertisements (MUST be chosen if promotional/sponsored)',
         '',
-        '4. VERIFICATION AUDIT & STATUS:',
-        '   - status = "missing_info" if ANY mandatory category field is missing, OR if a non-advert post lacks credible source attribution.',
-        '   - status = "warning" if all mandatory fields exist, BUT there are scam red flags, unverified rumors, sensational/defamatory claims, ambiguous/expired dates, OR promotional copy was submitted under a non-advert slot/toggle.',
-        '   - status = "pass" ONLY when mandatory fields are present, source is credible (for non-adverts), scamRiskScore is "low_risk", tone is factual, and no red flags exist.',
-        '   - Never fabricate missing details. If a detail is missing, note `[CONFIRM BEFORE PUBLISHING]` inside formattedPost only where strictly helpful, and list it clearly in requiredFieldsCheck.',
+        '4. SCREENING AUDIT STATUS & MANDATORY HUMAN CHECKLIST:',
+        '   - status = "missing_info" if ANY mandatory category field is missing or source attribution is absent.',
+        '   - status = "warning" if scam/editorial screening flags exist, corroboration is needed, or promo routing applies.',
+        '   - status = "pass" ONLY when mandatory fields are present and automated screening finds no red flags.',
+        '   - Never fabricate missing details. If a critical detail is missing, insert `[CONFIRM BEFORE PUBLISHING]` in formattedPost so the editor resolves it before publishing.',
+        `   - For category (${catMeta.label}), evaluate these required fields in requiredFieldsCheck: ${catMeta.requiredChecks.join(', ')}.`,
+        '   - Extract 2 to 8 specific factual claims, names, dates, figures, locations, and contacts into factCheckChecklist for HUMAN verification.',
         '',
-        '5. REQUIRED FIELDS CHECK & FACT-CHECK CHECKLIST:',
-        `   - For this submission's category (${catMeta.label}), evaluate these EXACT required fields in requiredFieldsCheck:`,
-        ...catMeta.requiredChecks.map((f) => `     * ${f}`),
-        '   - Extract 2 to 10 concrete verifiable factual claims (dates, figures, names, locations, contacts) into factCheckChecklist.',
-        '',
-        '6. WHATSAPP POST FORMATTER:',
-        '   - Use WhatsApp-native markup ONLY: *Bold Headlines*, _italic_, ~strikethrough~, clean bullet points (•), short mobile-friendly paragraphs, and verified application steps (for jobs/opportunities). NEVER use Markdown # headings, **double asterisks**, or [text](url) links.',
-        '   - Header line:',
-        `     * If NON-advert: start with \`${slotMeta.header}\`, followed on a clean line by a punchy *Bold Headline*.`,
-        `     * If ADVERT: start with \`*ADVERT* | ${catMeta.emoji} *${catMeta.headerTitle}*\`, followed by a punchy *Bold Headline*.`,
-        '   - Source verification footer: For NON-adverts, include `📌 *Source:* <Source Name or URL>` above the signature footer.',
-        '   - Append Kuvheneka signature footer at the very end:',
-        SIGNATURE_FOOTER,
-      ].join('\n');
+        '5. WHATSAPP POST FORMATTER:',
+        '   - Use WhatsApp-native markup ONLY: *Bold Headlines*, _italic_, ~strikethrough~, clean bullets (•), short mobile-friendly paragraphs. NEVER use Markdown # headings, **double asterisks**, or [text](url) links.',
+        `   - Non-advert header: \`${activeHeader}\`; Advert header: \`*ADVERT* | ${catMeta.emoji} *${catMeta.headerTitle}*\`.`,
+        '   - For non-adverts, include `📌 *Source:* <Source Name or URL>` above the footer.',
+        '   - Append this exact signature footer at the very end:',
+        footerSignature,
+      ]
+        .filter(Boolean)
+        .join('\n');
 
       const userPrompt = [
+        `Active Channel Profile: ${profileName}`,
+        `Publication Type: ${pubMeta.label}`,
         `Selected Category: ${catMeta.emoji} ${catMeta.label}`,
-        `Paid / Sponsored Toggle: ${isPaid ? 'ON (Paid Promotional Post)' : 'OFF (Editorial / Non-Paid)'}`,
-        `Selected Broadcast Slot: ${slotMeta.time} — ${slotMeta.emoji} ${slotMeta.label}`,
+        `Paid / Sponsored Toggle: ${isPaid ? 'ON' : 'OFF'}`,
+        `Selected Broadcast Slot: ${slotMeta.time} — ${customSlotLabel ?? slotMeta.label}`,
         `Source / Reference Provided: ${source || '(none provided)'}`,
         '',
         '--- RAW SUBMISSION CONTENT ---',
@@ -500,46 +616,26 @@ async function createServer() {
                 status: {
                   type: Type.STRING,
                   enum: ['pass', 'warning', 'missing_info'],
-                  description: 'Overall editorial verification verdict.',
                 },
-                statusSummary: {
-                  type: Type.STRING,
-                  description: 'One concise sentence summarizing the audit verdict.',
-                },
+                statusSummary: { type: Type.STRING },
                 scamRiskScore: {
                   type: Type.STRING,
                   enum: ['low_risk', 'verify_source', 'high_scam_alert'],
-                  description: 'Provenance and Zimbabwean job/bursary scam risk rating.',
                 },
-                scamRiskReason: {
-                  type: Type.STRING,
-                  description: 'Short explanation of the provenance and scam risk assessment.',
-                },
+                scamRiskReason: { type: Type.STRING },
                 scamRedFlags: {
                   type: Type.ARRAY,
-                  description: 'Specific Zimbabwean scam or provenance red flags found.',
                   items: { type: Type.STRING },
                 },
                 recommendedSlotId: {
                   type: Type.STRING,
                   enum: ['morning', 'midday', 'evening', 'adverts'],
-                  description: 'Recommended Kuvheneka CAT broadcast slot ID.',
                 },
-                recommendedSlotReason: {
-                  type: Type.STRING,
-                  description: 'One concise sentence explaining why this CAT slot fits best.',
-                },
-                detectedAsPromotional: {
-                  type: Type.BOOLEAN,
-                  description: 'True if the content is promotional/advertising or Paid toggle is ON.',
-                },
-                promotionalReason: {
-                  type: Type.STRING,
-                  description: 'Brief explanation if flagged as promotional; empty string otherwise.',
-                },
+                recommendedSlotReason: { type: Type.STRING },
+                detectedAsPromotional: { type: Type.BOOLEAN },
+                promotionalReason: { type: Type.STRING },
                 editorialFlags: {
                   type: Type.ARRAY,
-                  description: 'List of editorial, factual, tone, rumor, defamation, scam, or routing issues.',
                   items: {
                     type: Type.OBJECT,
                     required: ['severity', 'label', 'detail'],
@@ -555,7 +651,6 @@ async function createServer() {
                 },
                 requiredFieldsCheck: {
                   type: Type.ARRAY,
-                  description: 'Audit of mandatory fields for the chosen content category.',
                   items: {
                     type: Type.OBJECT,
                     required: ['field', 'present', 'valueOrNote'],
@@ -568,7 +663,6 @@ async function createServer() {
                 },
                 factCheckChecklist: {
                   type: Type.ARRAY,
-                  description: 'Specific factual claims extracted for human editor verification.',
                   items: {
                     type: Type.OBJECT,
                     required: ['claim', 'category'],
@@ -581,10 +675,7 @@ async function createServer() {
                     },
                   },
                 },
-                formattedPost: {
-                  type: Type.STRING,
-                  description: 'Final WhatsApp-native formatted post using *bold*, _italic_, clean bullets, header, source (for non-adverts), and exact Kuvheneka footer.',
-                },
+                formattedPost: { type: Type.STRING },
               },
             },
           },
@@ -621,7 +712,6 @@ async function createServer() {
         ? parsed.scamRiskScore
         : 'verify_source';
 
-      // Deterministic guard: ensure missing mandatory fields or high scam alert reflect in status
       const hasMissingRequired = Array.isArray(parsed.requiredFieldsCheck)
         ? parsed.requiredFieldsCheck.some((item) => !item.present)
         : false;
@@ -647,25 +737,44 @@ async function createServer() {
         resolvedStatus = 'warning';
       }
 
+      const checklistItems =
+        Array.isArray(parsed.factCheckChecklist) && parsed.factCheckChecklist.length > 0
+          ? parsed.factCheckChecklist
+          : [
+              {
+                claim: source
+                  ? `Corroborate primary source attribution: ${source}`
+                  : 'Verify primary source, dates, and contacts before publication.',
+                category: 'other' as const,
+              },
+            ];
+
       const normalizedPost = normalizeWhatsAppPost(parsed.formattedPost ?? '', {
         isAdvert,
         category,
         finalSlotId,
         source,
+        footerSignature,
       });
 
       res.json({
         status: resolvedStatus,
-        statusSummary: parsed.statusSummary || 'Editorial audit complete.',
+        statusSummary:
+          parsed.statusSummary ||
+          'Automated screening complete. Human source verification is required before publication.',
         scamRiskScore,
-        scamRiskReason: parsed.scamRiskReason || 'Provenance and scam audit completed.',
+        scamRiskReason:
+          scamRiskScore === 'low_risk'
+            ? 'Automated Screening: No Scam Flags Detected (Verify Primary Source).'
+            : parsed.scamRiskReason || 'Screening warnings require human primary source review.',
         scamRedFlags: Array.isArray(parsed.scamRedFlags) ? parsed.scamRedFlags : [],
+        publicationType,
         recommendedSlotId,
         recommendedSlotLabel: AGENT_SLOT_LABELS[recommendedSlotId] ?? AGENT_SLOT_LABELS.midday,
         recommendedSlotReason:
           parsed.recommendedSlotReason ||
           (isAdvert
-            ? 'Promotional content is scheduled in the 19:30 Sponsored Ad slot.'
+            ? 'Sponsored/promotional content routes to the sponsored slot.'
             : 'Matched to the most suitable CAT broadcast window.'),
         isAdvert,
         detectedAsPromotional: parsed.detectedAsPromotional === true,
@@ -675,7 +784,7 @@ async function createServer() {
         finalSlotId,
         editorialFlags: Array.isArray(parsed.editorialFlags) ? parsed.editorialFlags : [],
         requiredFieldsCheck: Array.isArray(parsed.requiredFieldsCheck) ? parsed.requiredFieldsCheck : [],
-        factCheckChecklist: Array.isArray(parsed.factCheckChecklist) ? parsed.factCheckChecklist : [],
+        factCheckChecklist: checklistItems,
         formattedPost: normalizedPost,
         engineMode: 'gemini',
       });
@@ -703,6 +812,10 @@ async function createServer() {
       const finalSlotId = typeof body.finalSlotId === 'string' && VALID_SLOTS.has(body.finalSlotId)
         ? body.finalSlotId
         : 'midday';
+      const footerSignature =
+        typeof body.footerSignature === 'string' && body.footerSignature.trim()
+          ? body.footerSignature.trim()
+          : DEFAULT_SIGNATURE_FOOTER;
 
       const validActions = new Set(['shorter', 'scam_disclaimer', 'shonglish']);
       if (!validActions.has(action)) {
@@ -728,9 +841,9 @@ async function createServer() {
 
       const actionDirective: Record<string, string> = {
         shorter:
-          'Tighten and shorten this WhatsApp Channel post by roughly 30-40% so it is ultra-scannable on mobile. Keep EVERY verified fact, date, deadline, location, application step, header, `*ADVERT*` tag (if present), `📌 *Source:*` line (if non-advert), and Kuvheneka footer.',
+          'Tighten and shorten this WhatsApp Channel post by roughly 30-40% so it is ultra-scannable on mobile. Keep EVERY verified detail, date, deadline, location, application step, header, `*ADVERT*` tag (if present), `📌 *Source:*` line (if non-advert), and signature footer.',
         scam_disclaimer:
-          'Keep all existing post details intact and add a crisp, authoritative Kuvheneka scam-awareness safety disclaimer right before the `📌 *Source:*` line (or before the signature footer for adverts): `⚠️ _Kuvheneka Safety Note: Legitimate employers and bursary boards never ask for EcoCash, InnBucks, or registration fees before an interview. Always verify via official channels._`',
+          'Keep all existing post details intact and add a crisp scam-awareness safety disclaimer right before the `📌 *Source:*` line (or before the signature footer for adverts): `⚠️ _Kuvheneka Safety Note: Legitimate employers and bursary boards never ask for EcoCash, InnBucks, or registration fees before an interview. Always verify via official channels._`',
         shonglish:
           'Apply a warm, respectful, natural Zimbabwean English + light Shona ("Shonglish") polish to the opening greeting, transitional phrases, and closing call-to-action (e.g., *Makadii mhuri yeKuvheneka*, *Usasara kumashure*, *Bata mukana uyu*, *Shingirira*), while keeping all factual details, job titles, dates, requirements, contacts, and source lines in crystal-clear English.',
       };
@@ -789,6 +902,7 @@ async function createServer() {
         category,
         finalSlotId,
         source,
+        footerSignature,
       });
 
       res.json({ refinedPost: normalized });
@@ -796,6 +910,56 @@ async function createServer() {
       const { status, message } = extractGeminiError(err);
       res.status(status).json({ error: message });
     }
+  });
+
+  // Strict server-side verification gate for non-Whapi release channels (Web/GitHub Export & Editorial Draft Queue)
+  app.post('/api/editorial/validate-release', (req: Request, res: Response) => {
+    const payload = req.body as Record<string, unknown> | undefined;
+    if (!payload || typeof payload !== 'object') {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+      return;
+    }
+
+    const syncedFromReq = sanitizeAuthorizedProfiles(payload.authorizedProfiles);
+    for (const p of syncedFromReq) {
+      authorizedProfilesMap.set(p.id, p);
+    }
+
+    const publicationType: PublicationTypeId =
+      typeof payload.publicationType === 'string' &&
+      VALID_PUBLICATION_TYPES.has(payload.publicationType as PublicationTypeId)
+        ? (payload.publicationType as PublicationTypeId)
+        : 'channel_bulletin';
+
+    const validation = validateBeforePublish({
+      draftText: typeof payload.body === 'string' ? payload.body : '',
+      publicationType,
+      checklist: Array.isArray(payload.checklist)
+        ? (payload.checklist as HumanChecklistEntry[])
+        : [],
+      editorSignOff:
+        payload.editorSignOff && typeof payload.editorSignOff === 'object'
+          ? (payload.editorSignOff as EditorSignOff)
+          : undefined,
+      destinationConfirmed: payload.destinationConfirmed === true,
+      targetProfileId: typeof payload.profileId === 'string' ? payload.profileId : '',
+      targetDestination: typeof payload.destination === 'string' ? payload.destination : '',
+      authorizedProfiles: getAuthorizedProfileList(),
+    });
+
+    if (!validation.valid) {
+      res.status(validation.destinationAuthorized ? 400 : 403).json({
+        error: validation.errors[0] || 'Editorial verification gate failed.',
+        validation,
+      });
+      return;
+    }
+
+    res.json({
+      approved: true,
+      releasedAt: new Date().toISOString(),
+      validation,
+    });
   });
 
   app.post('/api/whapi/publish', async (req: Request, res: Response) => {
@@ -806,7 +970,6 @@ async function createServer() {
         return;
       }
 
-      // Strip whitespace and reject control characters / CRLF
       const token = authHeader.slice('Bearer '.length).trim();
       if (!token || /[\r\n\x00-\x1F\x7F]/.test(token)) {
         res.status(400).json({ error: 'Invalid Whapi API Token format.' });
@@ -819,18 +982,59 @@ async function createServer() {
         return;
       }
 
+      // Sync any valid channel profiles sent in the request, strictly filtering out non-@newsletter WhatsApp JIDs
+      const syncedFromReq = sanitizeAuthorizedProfiles(payload.authorizedProfiles);
+      for (const p of syncedFromReq) {
+        authorizedProfilesMap.set(p.id, p);
+      }
+
       const to = typeof payload.to === 'string' ? payload.to.trim() : '';
       const messageBody = typeof payload.body === 'string' ? payload.body.trim() : '';
+      const profileId = typeof payload.profileId === 'string' ? payload.profileId.trim() : 'kuvheneka';
+      const publicationType: PublicationTypeId =
+        typeof payload.publicationType === 'string' &&
+        VALID_PUBLICATION_TYPES.has(payload.publicationType as PublicationTypeId)
+          ? (payload.publicationType as PublicationTypeId)
+          : 'channel_bulletin';
 
-      if (!to || !/^[A-Za-z0-9._+-]+(@(newsletter|s\.whatsapp\.net|g\.us))?$/.test(to)) {
-        res.status(400).json({
-          error: 'Invalid WhatsApp Channel ID format (expected e.g. 120363414159718273@newsletter).',
+      // Strictly block arbitrary recipient/group JIDs before running validateBeforePublish
+      if (!WHATSAPP_CHANNEL_JID_PATTERN.test(to)) {
+        res.status(403).json({
+          error:
+            'Blocked destination: Only authorized @newsletter WhatsApp Channel JIDs are permitted. Direct user or group JIDs are rejected.',
         });
         return;
       }
 
-      if (!messageBody) {
-        res.status(400).json({ error: 'Cannot publish an empty post.' });
+      const validation = validateBeforePublish({
+        draftText: messageBody,
+        publicationType,
+        checklist: Array.isArray(payload.checklist)
+          ? (payload.checklist as HumanChecklistEntry[])
+          : [],
+        editorSignOff:
+          payload.editorSignOff && typeof payload.editorSignOff === 'object'
+            ? (payload.editorSignOff as EditorSignOff)
+            : undefined,
+        destinationConfirmed: payload.destinationConfirmed === true,
+        targetProfileId: profileId,
+        targetDestination: to,
+        authorizedProfiles: getAuthorizedProfileList(),
+      });
+
+      if (!validation.valid) {
+        res.status(validation.destinationAuthorized ? 400 : 403).json({
+          error: validation.errors[0] || 'Publishing gatekeeper rejected dispatch.',
+          validation,
+        });
+        return;
+      }
+
+      const matchedProfile = authorizedProfilesMap.get(profileId);
+      if (!matchedProfile || matchedProfile.destinationType !== 'whatsapp_channel') {
+        res.status(403).json({
+          error: 'Selected channel profile is not configured as an authorized WhatsApp Channel.',
+        });
         return;
       }
 
@@ -852,7 +1056,7 @@ async function createServer() {
             Accept: 'application/json',
           },
           body: JSON.stringify({
-            to,
+            to: matchedProfile.destination,
             body: messageBody,
           }),
           signal: controller.signal,
@@ -911,6 +1115,7 @@ async function createServer() {
         sent: true,
         messageId,
         publishedAt: new Date().toISOString(),
+        channelName: matchedProfile.name,
       });
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') {

@@ -1,28 +1,41 @@
 import { useEffect } from 'react';
 import {
-  AlertOctagon,
   AlertTriangle,
+  Archive,
+  CheckCircle2,
+  Download,
   Loader2,
   Send,
   Settings2,
   X,
 } from 'lucide-react';
 import {
+  getPublicationTypeById,
   getSlotById,
+  type ChannelProfile,
+  type EditorSignOff,
+  type HumanChecklistEntry,
+  type PublicationTypeId,
   type SlotId,
-  type VerificationStatus,
 } from '../types/editorial';
+import {
+  validateBeforePublish,
+  type AuthorizedDestinationProfile,
+} from '../shared/publishValidation';
 import { renderWhatsAppBody } from '../utils/whatsappFormat';
 
 interface PublishModalProps {
   isOpen: boolean;
+  activeProfile: ChannelProfile;
+  authorizedProfiles: AuthorizedDestinationProfile[];
+  publicationType: PublicationTypeId;
   postText: string;
   slotId: SlotId;
-  channelId: string;
   isConnected: boolean;
-  verificationStatus: VerificationStatus;
-  uncheckedFactsCount: number;
-  totalFactsCount: number;
+  checklistEntries: HumanChecklistEntry[];
+  editorSignOff: EditorSignOff;
+  destinationConfirmed: boolean;
+  onDestinationConfirmedChange: (value: boolean) => void;
   isPublishing: boolean;
   onConfirm: () => void;
   onOpenSettings: () => void;
@@ -31,13 +44,16 @@ interface PublishModalProps {
 
 export function PublishModal({
   isOpen,
+  activeProfile,
+  authorizedProfiles,
+  publicationType,
   postText,
   slotId,
-  channelId,
   isConnected,
-  verificationStatus,
-  uncheckedFactsCount,
-  totalFactsCount,
+  checklistEntries,
+  editorSignOff,
+  destinationConfirmed,
+  onDestinationConfirmedChange,
   isPublishing,
   onConfirm,
   onOpenSettings,
@@ -54,9 +70,37 @@ export function PublishModal({
 
   if (!isOpen) return null;
 
-  const slot = getSlotById(slotId);
-  const showEditorialCaution =
-    verificationStatus !== 'pass' || uncheckedFactsCount > 0;
+  const slot = getSlotById(slotId, activeProfile.slots);
+  const pubMeta = getPublicationTypeById(publicationType);
+  const requiresWhapiAuth = activeProfile.destinationType === 'whatsapp_channel';
+
+  const validation = validateBeforePublish({
+    draftText: postText,
+    publicationType,
+    checklist: checklistEntries,
+    editorSignOff,
+    destinationConfirmed,
+    targetProfileId: activeProfile.id,
+    targetDestination: activeProfile.destination,
+    authorizedProfiles,
+  });
+
+  const canConfirm =
+    validation.valid && (!requiresWhapiAuth || isConnected) && !isPublishing;
+
+  const modalTitle =
+    activeProfile.destinationType === 'whatsapp_channel'
+      ? `Confirm Live Broadcast — ${activeProfile.name}`
+      : activeProfile.destinationType === 'web_github_export'
+        ? `Confirm Verified Bundle Export — ${activeProfile.name}`
+        : `Confirm Queue Release — ${activeProfile.name}`;
+
+  const confirmButtonText =
+    activeProfile.destinationType === 'whatsapp_channel'
+      ? 'Confirm & Publish Live'
+      : activeProfile.destinationType === 'web_github_export'
+        ? 'Confirm & Export Bundle'
+        : 'Confirm & Release to Queue';
 
   return (
     <div
@@ -76,10 +120,14 @@ export function PublishModal({
               id="publish-confirm-title"
               className="font-serif text-xl font-semibold text-[#F4F1EA]"
             >
-              Confirm Live Channel Broadcast
+              {modalTitle}
             </h2>
             <p className="mt-1 text-xs text-[#94A4BA]">
-              This will immediately send the message below to all Kuvheneka subscribers via Whapi.Cloud.
+              {activeProfile.destinationType === 'whatsapp_channel'
+                ? `This will immediately send the verified dispatch to ${activeProfile.name} subscribers via Whapi.Cloud.`
+                : activeProfile.destinationType === 'web_github_export'
+                  ? `This will validate and export a Markdown + JSON release bundle for ${activeProfile.name}.`
+                  : `This will validate and commit this dispatch to the ${activeProfile.name} editorial release queue.`}
             </p>
           </div>
           <button
@@ -95,10 +143,22 @@ export function PublishModal({
 
         {/* Scrollable Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-          {/* Metadata Summary */}
+          {/* Required Confirmation Metadata Summary */}
           <dl className="grid grid-cols-1 gap-3 border-b border-[#223149] pb-4 text-xs sm:grid-cols-2">
             <div>
-              <dt className="text-[#8696AE]">Target Time Slot</dt>
+              <dt className="text-[#8696AE]">Selected Channel</dt>
+              <dd className="mt-1 font-semibold text-[#F4F1EA]">
+                {activeProfile.name}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#8696AE]">Publication Type</dt>
+              <dd className="mt-1 font-semibold text-amber-200">
+                {pubMeta.label}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[#8696AE]">Scheduled Slot</dt>
               <dd className="mt-1 font-semibold text-[#F4F1EA]">
                 <span className="font-mono text-amber-300 tabular-nums">{slot.time}</span>
                 <span aria-hidden="true" className="mx-1.5 text-[#475569]">
@@ -110,15 +170,26 @@ export function PublishModal({
               </dd>
             </div>
             <div>
-              <dt className="text-[#8696AE]">Destination Channel</dt>
+              <dt className="text-[#8696AE]">Target Destination</dt>
               <dd className="mt-1 font-mono text-[#CBD5E1] break-all">
-                {channelId || 'Not set'}
+                {activeProfile.destination || 'Not set'}
               </dd>
             </div>
           </dl>
 
+          {/* Editorial Verification Summary */}
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-2 font-medium text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              <span>Human Verification &amp; Evidence Audit</span>
+            </span>
+            <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+              {validation.verifiedCount}/{validation.totalChecklistCount} Verified
+            </span>
+          </div>
+
           {/* Missing Credentials Notice */}
-          {!isConnected && (
+          {requiresWhapiAuth && !isConnected && (
             <div
               role="alert"
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/45 bg-amber-950/35 px-4 py-3 text-xs text-amber-100"
@@ -126,7 +197,7 @@ export function PublishModal({
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
                 <span>
-                  Your Whapi.Cloud API token is not saved yet. Add your credentials in Channel Settings before publishing.
+                  Whapi.Cloud API token is missing for {activeProfile.name}. Add credentials in Channel Settings before publishing.
                 </span>
               </div>
               <button
@@ -140,42 +211,42 @@ export function PublishModal({
             </div>
           )}
 
-          {/* Editorial Caution Notice */}
-          {showEditorialCaution && (
+          {/* Blocking Gate Errors if any */}
+          {!validation.valid && (
             <div
-              className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs leading-relaxed ${
-                verificationStatus === 'missing_info'
-                  ? 'border-rose-500/40 bg-rose-950/30 text-rose-200'
-                  : 'border-amber-500/40 bg-amber-950/30 text-amber-200'
-              }`}
+              role="alert"
+              className="rounded-lg border border-rose-500/45 bg-rose-950/35 px-4 py-3 text-xs text-rose-200"
             >
-              {verificationStatus === 'missing_info' ? (
-                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-              )}
-              <div>
-                <p className="font-semibold">
-                  Pre-flight check reminder
-                </p>
-                <p className="mt-0.5 opacity-90">
-                  {verificationStatus === 'missing_info' &&
-                    'Audit status is Missing Info — confirm required details are included. '}
-                  {verificationStatus === 'warning' &&
-                    'Audit status has Warnings — double-check tone and attribution. '}
-                  {uncheckedFactsCount > 0 &&
-                    `${uncheckedFactsCount} of ${totalFactsCount} fact-check checklist items are still unchecked.`}
-                </p>
-              </div>
+              <p className="font-semibold">Release blocked by Editorial Verification Gate:</p>
+              <ul className="mt-1.5 space-y-1">
+                {validation.errors.map((err, idx) => (
+                  <li key={`${err.slice(0, 20)}-${idx}`}>• {err}</li>
+                ))}
+              </ul>
             </div>
           )}
 
-          {/* Final Post Text Preview */}
+          {/* Explicit Destination Confirmation */}
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#263854] bg-[#0B1321] p-3 text-xs text-[#F4F1EA]">
+            <input
+              type="checkbox"
+              checked={destinationConfirmed}
+              onChange={(e) => onDestinationConfirmedChange(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+            />
+            <span className="leading-snug">
+              I confirm dispatching this <strong>{pubMeta.label}</strong> to{' '}
+              <strong className="text-amber-200">{activeProfile.name}</strong> (
+              <span className="font-mono text-[#CBD5E1]">{activeProfile.destination}</span>).
+            </span>
+          </label>
+
+          {/* Final Draft Preview */}
           <div>
             <p className="mb-2 text-xs font-semibold text-[#A7B6CB]">
-              Final Post Text ({postText.length.toLocaleString()} chars)
+              Final Draft Preview ({postText.length.toLocaleString()} chars)
             </p>
-            <div className="whatsapp-wallpaper max-h-[300px] overflow-y-auto rounded-xl border border-[#24354F] p-4">
+            <div className="whatsapp-wallpaper max-h-[260px] overflow-y-auto rounded-xl border border-[#24354F] p-4">
               <div className="rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[13.5px] text-[#E9EDEF]">
                 {renderWhatsAppBody(postText)}
               </div>
@@ -196,18 +267,24 @@ export function PublishModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={!isConnected || isPublishing || !postText.trim()}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-2 text-sm font-bold text-[#051B11] transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+            disabled={!canConfirm}
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-5 py-2 text-sm font-bold text-[#051B11] transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
           >
             {isPublishing ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>Publishing…</span>
+                <span>Processing…</span>
               </>
             ) : (
               <>
-                <Send className="h-4 w-4" aria-hidden="true" />
-                <span>Confirm &amp; Publish Live</span>
+                {activeProfile.destinationType === 'web_github_export' ? (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                ) : activeProfile.destinationType === 'editorial_queue' ? (
+                  <Archive className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{confirmButtonText}</span>
               </>
             )}
           </button>

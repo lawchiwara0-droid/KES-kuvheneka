@@ -4,18 +4,23 @@ import {
   Bot,
   Clock,
   CloudSunRain,
+  FileCheck2,
   Loader2,
   RotateCcw,
-  WifiOff,
   Wand2,
+  WifiOff,
 } from 'lucide-react';
 import {
-  BROADCAST_SLOTS,
   CATEGORIES,
+  PUBLICATION_TYPES,
   SAMPLE_BRIEFS,
   getCategoryById,
   getHarareTimeInfo,
+  getPublicationTypeById,
+  getSlotById,
   type CategoryId,
+  type ChannelSlotConfig,
+  type PublicationTypeId,
   type SampleBrief,
   type SlotId,
 } from '../types/editorial';
@@ -27,6 +32,10 @@ export interface WeatherFetchNotice {
 }
 
 interface InputPanelProps {
+  activeChannelName: string;
+  slots: ChannelSlotConfig[];
+  publicationType: PublicationTypeId;
+  onPublicationTypeChange: (value: PublicationTypeId) => void;
   rawContent: string;
   onRawContentChange: (value: string) => void;
   source: string;
@@ -53,6 +62,10 @@ interface InputPanelProps {
 }
 
 export function InputPanel({
+  activeChannelName,
+  slots,
+  publicationType,
+  onPublicationTypeChange,
   rawContent,
   onRawContentChange,
   source,
@@ -87,6 +100,8 @@ export function InputPanel({
   }, []);
 
   const currentCategory = getCategoryById(category);
+  const currentPubType = getPublicationTypeById(publicationType);
+  const advertSlot = getSlotById('adverts', slots);
   const wordCount = rawContent.trim() ? rawContent.trim().split(/\s+/).length : 0;
   const charCount = rawContent.length;
   const hasAnyInput = rawContent.trim().length > 0 || source.trim().length > 0;
@@ -108,7 +123,7 @@ export function InputPanel({
             Input &amp; Gatekeeper
           </h2>
           <p className="mt-0.5 text-[13px] text-[#97A6BC]">
-            Paste raw notes, run the Zimbabwe scam &amp; provenance agent, and assign a CAT slot.
+            Paste raw notes for <strong className="font-medium text-[#CBD5E1]">{activeChannelName}</strong>, run automated screening, and route to a CAT slot.
           </p>
         </div>
 
@@ -127,7 +142,66 @@ export function InputPanel({
 
       {/* Form Body */}
       <div className="flex flex-1 flex-col divide-y divide-[#1E2C42]">
-        {/* 1. Raw Content Box */}
+        {/* 1. Publication Type Routing */}
+        <div className="px-5 py-4 sm:px-7">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-[#F4F1EA]">
+              <FileCheck2 className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              <span>Publication Type</span>
+            </span>
+            <span className="text-[11px] text-[#8FA1BA]">
+              Sets editorial approval requirements
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Publication workflow type"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            {PUBLICATION_TYPES.map((pub) => {
+              const isSelected = publicationType === pub.id;
+              return (
+                <button
+                  key={pub.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => onPublicationTypeChange(pub.id)}
+                  className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
+                    isSelected
+                      ? 'border-amber-400 bg-amber-500/12 text-[#F4F1EA]'
+                      : 'border-[#253650] bg-[#0C1422] text-[#B8C5D8] hover:border-[#384F72] hover:bg-[#101B2E]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold">{pub.label}</span>
+                    {pub.requiresEditorSignOff && (
+                      <span className="font-mono text-[10px] text-amber-300">
+                        Sign-Off Req.
+                      </span>
+                    )}
+                    {pub.forcesAdvert && (
+                      <span className="font-mono text-[10px] text-amber-300">
+                        *ADVERT*
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#8D9DB5]">
+                    {pub.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-2.5 text-xs leading-relaxed text-[#9DB0C9]">
+            <strong className="font-semibold text-amber-200/95">Workflow gate:</strong>{' '}
+            {currentPubType.approvalRequirement}
+          </p>
+        </div>
+
+        {/* 2. Raw Content Box */}
         <div className="px-5 py-5 sm:px-7">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label
@@ -158,8 +232,8 @@ export function InputPanel({
             id="raw-content-input"
             value={rawContent}
             onChange={(e) => onRawContentChange(e.target.value)}
-            placeholder="Paste messy WhatsApp forwards, press releases, job listings, business promotions, voice-note transcripts, or links here..."
-            rows={8}
+            placeholder="Paste messy WhatsApp forwards, press releases, job listings, investigative notes, business promotions, or links here..."
+            rows={7}
             maxLength={25000}
             aria-invalid={contentMissingError}
             className={`w-full resize-y rounded-lg border bg-[#0C1422] px-4 py-3.5 text-[15px] leading-relaxed text-[#F4F1EA] placeholder:text-[#5B6D87] transition-colors focus:border-amber-400 focus:outline-none ${
@@ -173,7 +247,7 @@ export function InputPanel({
           </div>
         </div>
 
-        {/* 2. Source & Category Row */}
+        {/* 3. Source & Category Row */}
         <div className="grid grid-cols-1 gap-5 px-5 py-5 sm:grid-cols-2 sm:px-7">
           {/* Source / Reference */}
           <div className="flex flex-col">
@@ -234,7 +308,7 @@ export function InputPanel({
           </div>
         </div>
 
-        {/* 3. Paid / Sponsored Toggle */}
+        {/* 4. Paid / Sponsored Toggle */}
         <div className="px-5 py-4 sm:px-7">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
@@ -245,8 +319,8 @@ export function InputPanel({
                 Is this a paid promotional post?
               </span>
               <span className="mt-0.5 block text-xs text-[#8E9EB5]">
-                Paid or detected adverts route automatically to the 19:30 slot and carry an{' '}
-                <span className="font-mono text-amber-300">*ADVERT*</span> header.
+                Paid or Sponsored Posts route automatically to {advertSlot.time} and carry an{' '}
+                <span className="font-mono text-amber-300">*ADVERT*</span> tag.
               </span>
             </div>
 
@@ -255,8 +329,9 @@ export function InputPanel({
               role="switch"
               aria-checked={isPaid}
               aria-labelledby="paid-toggle-label"
+              disabled={currentPubType.forcesAdvert}
               onClick={() => onIsPaidChange(!isPaid)}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 ${
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-80 ${
                 isPaid
                   ? 'border-amber-400 bg-amber-500'
                   : 'border-[#334663] bg-[#0C1422]'
@@ -274,17 +349,17 @@ export function InputPanel({
 
           {isPaid && selectedSlotId !== 'adverts' && (
             <p className="mt-2.5 text-xs text-amber-300">
-              Paid toggle is on — running the agent will route this post to 19:30 Scheduled advertisements.
+              Sponsored routing active — running screening will route this post to {advertSlot.time} {advertSlot.label}.
             </p>
           )}
         </div>
 
-        {/* 4. Broadcast Time Slot Selector */}
+        {/* 5. Broadcast Time Slot Selector */}
         <div className="px-5 py-5 sm:px-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="block text-sm font-semibold text-[#F4F1EA]">
-                Broadcast Time Slot
+                Broadcast Time Slot ({activeChannelName})
               </span>
               <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#8E9EB5] font-mono tabular-nums">
                 <Clock className="h-3.5 w-3.5 text-amber-400/80" aria-hidden="true" />
@@ -312,7 +387,7 @@ export function InputPanel({
             aria-label="Daily broadcast time slots"
             className="grid grid-cols-1 gap-2 sm:grid-cols-2"
           >
-            {BROADCAST_SLOTS.map((slot) => {
+            {slots.map((slot) => {
               const isSelected = selectedSlotId === slot.id;
               return (
                 <button
@@ -481,7 +556,7 @@ export function InputPanel({
           )}
         </div>
 
-        {/* 5. Validation Error, Offline Resilience + Primary CTA */}
+        {/* 6. Validation Error, Offline Resilience + Primary CTA */}
         <div className="px-5 py-5 sm:px-7 space-y-3">
           {validationError && (
             <div
@@ -500,7 +575,7 @@ export function InputPanel({
               <div className="flex items-start gap-2 min-w-0 flex-1">
                 <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>
-                  You appear offline. Run the local rule-based Zimbabwe scam &amp; WhatsApp formatter while signal recovers.
+                  You appear offline. Run local rule-based Zimbabwe scam screening &amp; WhatsApp formatting while signal recovers.
                 </span>
               </div>
               <button
@@ -523,7 +598,7 @@ export function InputPanel({
             {isLoading ? (
               <>
                 <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
-                <span>Running Editorial Agent…</span>
+                <span>Running Automated Screening…</span>
               </>
             ) : (
               <>
@@ -537,4 +612,3 @@ export function InputPanel({
     </section>
   );
 }
-

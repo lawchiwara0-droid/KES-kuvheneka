@@ -3,27 +3,42 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Info,
   ShieldAlert,
   ShieldCheck,
+  UserCheck,
   X,
 } from 'lucide-react';
-import type {
-  FactCategory,
-  ScamRiskScore,
-  SlotId,
-  VerificationResult,
-  VerificationStatus,
+import {
+  getPublicationTypeById,
+  getSlotById,
+  type ChannelSlotConfig,
+  type EditorSignOff,
+  type FactCategory,
+  type HumanChecklistEntry,
+  type PublicationTypeId,
+  type ScamRiskScore,
+  type SlotId,
+  type VerificationResult,
+  type VerificationStatus,
 } from '../types/editorial';
+import { isChecklistEntryVerified } from '../shared/publishValidation';
 
 interface VerificationCardProps {
   result: VerificationResult;
+  slots: ChannelSlotConfig[];
   currentSlotId: SlotId;
   onApplyRecommendedSlot: (slotId: SlotId) => void;
-  checkedFacts: Record<number, boolean>;
-  onToggleFact: (index: number) => void;
-  onToggleAllFacts: () => void;
+  publicationType: PublicationTypeId;
+  checklistEntries: HumanChecklistEntry[];
+  onUpdateChecklistEntry: (
+    index: number,
+    patch: Partial<Pick<HumanChecklistEntry, 'checked' | 'evidenceNote'>>,
+  ) => void;
+  editorSignOff: EditorSignOff;
+  onUpdateEditorSignOff: (patch: Partial<EditorSignOff>) => void;
 }
 
 const STATUS_STYLE: Record<
@@ -38,7 +53,7 @@ const STATUS_STYLE: Record<
   }
 > = {
   pass: {
-    label: 'Pass',
+    label: 'Screening Clear (Verify Source)',
     container: 'border-emerald-500/35 bg-emerald-950/25',
     headerText: 'text-emerald-200',
     divider: 'border-emerald-500/20',
@@ -46,7 +61,7 @@ const STATUS_STYLE: Record<
     iconColor: 'text-emerald-400',
   },
   warning: {
-    label: 'Warning',
+    label: 'Screening Warnings (Review Required)',
     container: 'border-amber-500/40 bg-amber-950/25',
     headerText: 'text-amber-200',
     divider: 'border-amber-500/20',
@@ -54,7 +69,7 @@ const STATUS_STYLE: Record<
     iconColor: 'text-amber-400',
   },
   missing_info: {
-    label: 'Missing Info',
+    label: 'Incomplete Details (Review Required)',
     container: 'border-rose-500/40 bg-rose-950/25',
     headerText: 'text-rose-200',
     divider: 'border-rose-500/20',
@@ -73,19 +88,19 @@ const SCAM_RISK_STYLE: Record<
   }
 > = {
   low_risk: {
-    label: 'Low Risk',
+    label: 'Automated Screening: No Scam Flags Detected (Verify Primary Source)',
     textClass: 'text-emerald-300',
     icon: ShieldCheck,
     iconColor: 'text-emerald-400',
   },
   verify_source: {
-    label: 'Verify Source',
+    label: 'Automated Screening: Verify Primary Source',
     textClass: 'text-amber-300',
     icon: AlertTriangle,
     iconColor: 'text-amber-400',
   },
   high_scam_alert: {
-    label: 'High Scam Alert',
+    label: 'Automated Screening: High Scam Alert (Review Required)',
     textClass: 'text-rose-300',
     icon: ShieldAlert,
     iconColor: 'text-rose-400',
@@ -103,11 +118,14 @@ const FACT_CATEGORY_LABEL: Record<FactCategory, string> = {
 
 export function VerificationCard({
   result,
+  slots,
   currentSlotId,
   onApplyRecommendedSlot,
-  checkedFacts,
-  onToggleFact,
-  onToggleAllFacts,
+  publicationType,
+  checklistEntries,
+  onUpdateChecklistEntry,
+  editorSignOff,
+  onUpdateEditorSignOff,
 }: VerificationCardProps) {
   const theme = STATUS_STYLE[result.status];
   const StatusIcon = theme.icon;
@@ -115,21 +133,23 @@ export function VerificationCard({
   const RiskIcon = riskTheme.icon;
 
   const missingCount = result.requiredFieldsCheck.filter((r) => !r.present).length;
-  const totalFacts = result.factCheckChecklist.length;
-  const checkedCount = result.factCheckChecklist.reduce(
-    (sum, _item, idx) => sum + (checkedFacts[idx] ? 1 : 0),
+  const totalFacts = checklistEntries.length;
+  const verifiedCount = checklistEntries.reduce(
+    (sum, item) => sum + (isChecklistEntryVerified(item) ? 1 : 0),
     0,
   );
-  const allFactsChecked = totalFacts > 0 && checkedCount === totalFacts;
+  const allVerified = totalFacts > 0 && verifiedCount === totalFacts;
+  const recommendedSlot = getSlotById(result.recommendedSlotId, slots);
   const canApplySlot = result.recommendedSlotId && result.recommendedSlotId !== currentSlotId;
+  const pubMeta = getPublicationTypeById(publicationType);
 
   return (
     <div
       role="region"
-      aria-label={`Verification Status: ${theme.label}`}
+      aria-label={`Automated Screening: ${theme.label}`}
       className={`rounded-xl border ${theme.container}`}
     >
-      {/* Status Verdict Header */}
+      {/* Automated Screening Status Header */}
       <div className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
         <StatusIcon
           className={`mt-0.5 h-5 w-5 shrink-0 ${theme.iconColor}`}
@@ -138,14 +158,20 @@ export function VerificationCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <span className={`text-sm font-bold tracking-tight ${theme.headerText}`}>
-              Verification: {theme.label}
+              {theme.label}
+            </span>
+            <span aria-hidden="true" className="text-xs text-[#64748B]">
+              ·
+            </span>
+            <span className="text-xs font-medium text-[#CBD5E1]">
+              {pubMeta.label}
             </span>
             {result.engineMode === 'offline' && (
               <>
                 <span aria-hidden="true" className="text-xs text-[#64748B]">
                   ·
                 </span>
-                <span className="text-xs font-mono text-amber-300">Offline Rule Check</span>
+                <span className="text-xs font-mono text-amber-300">Offline Rule Screening</span>
               </>
             )}
             {result.requiredFieldsCheck.length > 0 && (
@@ -155,8 +181,8 @@ export function VerificationCard({
                 </span>
                 <span className="text-xs text-[#CBD5E1] font-mono tabular-nums">
                   {missingCount === 0
-                    ? `All ${result.requiredFieldsCheck.length} required fields found`
-                    : `${missingCount} of ${result.requiredFieldsCheck.length} required fields missing`}
+                    ? `All ${result.requiredFieldsCheck.length} fields detected`
+                    : `${missingCount} of ${result.requiredFieldsCheck.length} fields missing`}
                 </span>
               </>
             )}
@@ -167,20 +193,16 @@ export function VerificationCard({
         </div>
       </div>
 
-      {/* Provenance & Scam Risk Score + Recommended CAT Broadcast Slot */}
+      {/* Automated Scam Screening + Recommended CAT Slot */}
       <div className={`border-t ${theme.divider} grid grid-cols-1 gap-4 px-4 py-3.5 sm:grid-cols-2 sm:px-5`}>
-        {/* Provenance & Scam Risk Score */}
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <RiskIcon className={`h-4 w-4 shrink-0 ${riskTheme.iconColor}`} aria-hidden="true" />
-            <span className="text-xs font-semibold text-[#B9C6D9]">
-              Provenance &amp; Scam Risk:
-            </span>
-            <span className={`text-xs font-bold ${riskTheme.textClass}`}>
+          <div className="flex items-start gap-2">
+            <RiskIcon className={`mt-0.5 h-4 w-4 shrink-0 ${riskTheme.iconColor}`} aria-hidden="true" />
+            <span className={`text-xs font-bold leading-snug ${riskTheme.textClass}`}>
               {riskTheme.label}
             </span>
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
             {result.scamRiskReason}
           </p>
           {result.scamRedFlags.length > 0 && (
@@ -200,7 +222,6 @@ export function VerificationCard({
           )}
         </div>
 
-        {/* Recommended CAT Broadcast Slot */}
         <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
@@ -209,7 +230,7 @@ export function VerificationCard({
             </span>
           </div>
           <p className="mt-1 text-xs font-bold text-amber-200 font-mono tabular-nums">
-            {result.recommendedSlotLabel}
+            {recommendedSlot.time} {recommendedSlot.emoji} {recommendedSlot.label}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
             {result.recommendedSlotReason}
@@ -220,7 +241,7 @@ export function VerificationCard({
               onClick={() => onApplyRecommendedSlot(result.recommendedSlotId)}
               className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap"
             >
-              Switch slot to {result.recommendedSlotLabel}
+              Switch slot to {recommendedSlot.time} {recommendedSlot.shortLabel}
             </button>
           )}
         </div>
@@ -230,7 +251,7 @@ export function VerificationCard({
       {result.requiredFieldsCheck.length > 0 && (
         <div className={`border-t ${theme.divider} px-4 py-3.5 sm:px-5`}>
           <h3 className="mb-2.5 text-xs font-semibold text-[#B9C6D9]">
-            Required Details Audit
+            Automated Detail Screening
           </h3>
           <dl className="grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
             {result.requiredFieldsCheck.map((item) => (
@@ -238,7 +259,7 @@ export function VerificationCard({
                 {item.present ? (
                   <Check
                     className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
-                    aria-label="Present"
+                    aria-label="Detected"
                   />
                 ) : (
                   <X
@@ -264,11 +285,11 @@ export function VerificationCard({
         </div>
       )}
 
-      {/* Editorial Flags */}
+      {/* Screening Warnings & Flags */}
       {result.editorialFlags.length > 0 && (
         <div className={`border-t ${theme.divider} px-4 py-3.5 sm:px-5`}>
           <h3 className="mb-2 text-xs font-semibold text-[#B9C6D9]">
-            Editorial Flags
+            Screening Warnings Requiring Human Review
           </h3>
           <ul className="space-y-2">
             {result.editorialFlags.map((flag, idx) => {
@@ -316,60 +337,148 @@ export function VerificationCard({
         </div>
       )}
 
-      {/* Fact-Check Checklist */}
+      {/* Mandatory Human Verification Checklist With Evidence Notes */}
       {totalFacts > 0 && (
-        <div className={`border-t ${theme.divider} px-4 py-3.5 sm:px-5`}>
-          <div className="mb-2.5 flex items-center justify-between gap-3">
-            <h3 className="text-xs font-semibold text-[#B9C6D9]">
-              Fact-Check Checklist
-            </h3>
-            <div className="flex items-center gap-2.5 text-xs">
-              <span className="font-mono tabular-nums text-[#9FB0C7]">
-                {checkedCount}/{totalFacts} verified
-              </span>
-              <span aria-hidden="true" className="text-[#475569]">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={onToggleAllFacts}
-                className="font-medium text-amber-300 transition-colors hover:text-amber-200 whitespace-nowrap"
-              >
-                {allFactsChecked ? 'Uncheck all' : 'Mark all checked'}
-              </button>
+        <div className={`border-t ${theme.divider} px-4 py-4 sm:px-5`}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              <h3 className="text-xs font-semibold text-[#F4F1EA]">
+                Human Verification Checklist (Mandatory Evidence Notes)
+              </h3>
             </div>
+            <span
+              className={`rounded-md border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+                allVerified
+                  ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-300'
+                  : 'border-amber-500/40 bg-amber-950/40 text-amber-200'
+              }`}
+            >
+              Editorial Verification: {verifiedCount}/{totalFacts} Verified
+            </span>
           </div>
 
-          <ul className="space-y-1.5">
-            {result.factCheckChecklist.map((item, idx) => {
-              const isChecked = Boolean(checkedFacts[idx]);
+          <p className="mb-3 text-[11.5px] leading-relaxed text-[#95A6BD]">
+            Each item requires your manual confirmation checkbox AND an evidence/source reference note before publication is unlocked.
+          </p>
+
+          <ul className="space-y-2.5">
+            {checklistEntries.map((item, idx) => {
+              const itemVerified = isChecklistEntryVerified(item);
+              const needsNote = item.checked && !item.evidenceNote.trim();
               return (
-                <li key={`${item.claim.slice(0, 24)}-${idx}`}>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-md px-1.5 py-1 text-[13px] transition-colors hover:bg-white/[0.04]">
+                <li
+                  key={`${item.claim.slice(0, 24)}-${idx}`}
+                  className={`rounded-lg border p-3 transition-colors ${
+                    itemVerified
+                      ? 'border-emerald-500/35 bg-emerald-950/20'
+                      : 'border-[#253650] bg-[#0B1321]/80'
+                  }`}
+                >
+                  <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
                     <input
                       type="checkbox"
-                      checked={isChecked}
-                      onChange={() => onToggleFact(idx)}
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-amber-500"
+                      checked={item.checked}
+                      onChange={(e) =>
+                        onUpdateChecklistEntry(idx, { checked: e.target.checked })
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
                     />
-                    <span
-                      className={`flex-1 leading-snug ${
-                        isChecked ? 'text-[#8797AE] line-through' : 'text-[#E6ECF2]'
-                      }`}
-                    >
-                      {item.claim}
-                      <span aria-hidden="true" className="mx-1.5 text-[#586A84]">
-                        ·
-                      </span>
-                      <span className="text-[11px] font-medium text-[#95A6BD]">
-                        {FACT_CATEGORY_LABEL[item.category] ?? 'Detail'}
-                      </span>
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span
+                          className={`leading-snug ${
+                            itemVerified ? 'text-emerald-100' : 'text-[#E6ECF2]'
+                          }`}
+                        >
+                          {item.claim}
+                        </span>
+                        <span className="font-mono text-[10.5px] uppercase tracking-wide text-[#8FA1BA]">
+                          {FACT_CATEGORY_LABEL[item.category] ?? 'Detail'}
+                        </span>
+                      </div>
+                    </div>
                   </label>
+
+                  <div className="mt-2 pl-6">
+                    <label htmlFor={`evidence-note-${idx}`} className="sr-only">
+                      Evidence or source verification note for {item.claim}
+                    </label>
+                    <input
+                      id={`evidence-note-${idx}`}
+                      type="text"
+                      value={item.evidenceNote}
+                      onChange={(e) =>
+                        onUpdateChecklistEntry(idx, { evidenceNote: e.target.value })
+                      }
+                      placeholder="Enter evidence / primary source ref (e.g. Verified on econet.co.zw + HR desk call)..."
+                      className={`min-h-[36px] w-full rounded-md border bg-[#0B1220] px-3 py-1.5 text-xs text-[#F4F1EA] placeholder:text-[#5B6D87] focus:border-amber-400 focus:outline-none ${
+                        needsNote ? 'border-amber-400/70' : 'border-[#263854]'
+                      }`}
+                    />
+                    {needsNote && (
+                      <p className="mt-1 text-[11px] font-medium text-amber-300">
+                        Add an evidence or source reference note for this item to count as verified.
+                      </p>
+                    )}
+                  </div>
                 </li>
               );
             })}
           </ul>
+        </div>
+      )}
+
+      {/* News Article Explicit Editor Sign-Off */}
+      {publicationType === 'news_article' && (
+        <div className={`border-t ${theme.divider} bg-[#0D1626]/70 px-4 py-4 sm:px-5`}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              <h3 className="text-xs font-semibold text-[#F4F1EA]">
+                News Article Editor Sign-Off (Mandatory)
+              </h3>
+            </div>
+            <span
+              className={`font-mono text-[11px] font-semibold ${
+                editorSignOff.confirmed && editorSignOff.note.trim()
+                  ? 'text-emerald-300'
+                  : 'text-amber-300'
+              }`}
+            >
+              {editorSignOff.confirmed && editorSignOff.note.trim()
+                ? 'Signed Off'
+                : 'Sign-Off Pending'}
+            </span>
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#E2E8F0]">
+            <input
+              type="checkbox"
+              checked={editorSignOff.confirmed}
+              onChange={(e) =>
+                onUpdateEditorSignOff({ confirmed: e.target.checked })
+              }
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+            />
+            <span className="leading-snug">
+              I confirm primary sources have been corroborated independently and approve this News Article for release.
+            </span>
+          </label>
+
+          <div className="mt-2.5 pl-6">
+            <label htmlFor="editor-signoff-note" className="sr-only">
+              Editor corroboration and sign-off note
+            </label>
+            <input
+              id="editor-signoff-note"
+              type="text"
+              value={editorSignOff.note}
+              onChange={(e) => onUpdateEditorSignOff({ note: e.target.value })}
+              placeholder="Editor name & corroboration note (e.g. Reviewed by M. Nyoni — spoke with ward councillor & ZINWA press officer)..."
+              className="min-h-[38px] w-full rounded-md border border-[#263854] bg-[#0B1220] px-3 py-1.5 text-xs text-[#F4F1EA] placeholder:text-[#5B6D87] focus:border-amber-400 focus:outline-none"
+            />
+          </div>
         </div>
       )}
     </div>

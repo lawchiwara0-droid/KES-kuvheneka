@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { Header } from './components/Header';
 import { InputPanel, type WeatherFetchNotice } from './components/InputPanel';
 import { OutputPanel } from './components/OutputPanel';
@@ -6,20 +7,32 @@ import { PublishModal } from './components/PublishModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Toast } from './components/Toast';
 import {
-  AGENT_SLOT_LABELS,
   DEFAULT_CHANNEL_ID,
+  DEFAULT_CHANNEL_PROFILES,
   DEVELOPER_CREDIT,
+  KUVHENEKA_DEFAULT_SLOTS,
   STORAGE_KEYS,
+  getPublicationTypeById,
   getSlotById,
   selectNextHarareSlot,
   type CategoryId,
+  type ChannelProfile,
+  type EditorSignOff,
+  type HumanChecklistEntry,
+  type PublicationTypeId,
   type PublishOutcome,
+  type QueuedEditorialItem,
   type RefineAction,
   type SampleBrief,
   type SlotId,
   type VerificationResult,
-  type WhapiSettings,
 } from './types/editorial';
+import {
+  WHATSAPP_CHANNEL_JID_PATTERN,
+  isChecklistEntryVerified,
+  validateBeforePublish,
+  type AuthorizedDestinationProfile,
+} from './shared/publishValidation';
 import {
   applyOfflineRefinement,
   runOfflineGatekeeper,
@@ -30,29 +43,113 @@ import {
   type WeatherWatchPayload,
 } from './utils/weatherWatch';
 
-function loadStoredSettings(): WhapiSettings {
+function cloneDefaultProfiles(): ChannelProfile[] {
+  return DEFAULT_CHANNEL_PROFILES.map((p) => ({
+    ...p,
+    slots: p.slots.map((s) => ({ ...s })),
+  }));
+}
+
+function loadStoredProfiles(): ChannelProfile[] {
   try {
-    const apiToken = window.localStorage.getItem(STORAGE_KEYS.API_TOKEN) ?? '';
-    const storedChannel = window.localStorage.getItem(STORAGE_KEYS.CHANNEL_ID);
-    const channelId = storedChannel && storedChannel.trim() ? storedChannel.trim() : DEFAULT_CHANNEL_ID;
-    return { apiToken, channelId };
+    const rawProfiles = window.localStorage.getItem(STORAGE_KEYS.PROFILES);
+    if (rawProfiles) {
+      const parsed = JSON.parse(rawProfiles) as ChannelProfile[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((p) => ({
+          ...p,
+          slots:
+            Array.isArray(p.slots) && p.slots.length === 4
+              ? p.slots
+              : KUVHENEKA_DEFAULT_SLOTS.map((s) => ({ ...s })),
+        }));
+      }
+    }
+
+    // Migrate legacy single-channel Whapi credentials into default Profile 1 (Kuvheneka)
+    const defaults = cloneDefaultProfiles();
+    const legacyToken = window.localStorage.getItem(STORAGE_KEYS.API_TOKEN) ?? '';
+    const legacyChannel = window.localStorage.getItem(STORAGE_KEYS.CHANNEL_ID) ?? '';
+    if (legacyToken || legacyChannel) {
+      defaults[0] = {
+        ...defaults[0],
+        whapiToken: legacyToken.trim(),
+        destination:
+          legacyChannel && WHATSAPP_CHANNEL_JID_PATTERN.test(legacyChannel.trim())
+            ? legacyChannel.trim()
+            : DEFAULT_CHANNEL_ID,
+      };
+    }
+    return defaults;
   } catch {
-    return { apiToken: '', channelId: DEFAULT_CHANNEL_ID };
+    return cloneDefaultProfiles();
   }
 }
 
+function loadActiveProfileId(profiles: ChannelProfile[]): string {
+  try {
+    const storedId = window.localStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE_ID);
+    if (storedId && profiles.some((p) => p.id === storedId)) {
+      return storedId;
+    }
+  } catch {
+    // Ignore storage access issues
+  }
+  return profiles.find((p) => p.isDefault)?.id ?? profiles[0].id;
+}
+
+function loadEditorialQueue(): QueuedEditorialItem[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.EDITORIAL_QUEUE);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as QueuedEditorialItem[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function toAuthorizedProfiles(
+  profiles: ChannelProfile[],
+): AuthorizedDestinationProfile[] {
+  return profiles.map((p) => ({
+    id: p.id,
+    name: p.name,
+    destinationType: p.destinationType,
+    destination: p.destination,
+  }));
+}
+
 export default function App() {
-  // Channel settings persisted to localStorage
-  const [settings, setSettings] = useState<WhapiSettings>(() => loadStoredSettings());
+  // Independent Multi-Channel Profiles persisted in localStorage
+  const [profiles, setProfiles] = useState<ChannelProfile[]>(() => loadStoredProfiles());
+  const [activeProfileId, setActiveProfileId] = useState<string>(() =>
+    loadActiveProfileId(loadStoredProfiles()),
+  );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Input & Gatekeeper state
+  const activeProfile = useMemo(
+    () =>
+      profiles.find((p) => p.id === activeProfileId) ??
+      profiles.find((p) => p.isDefault) ??
+      profiles[0],
+    [profiles, activeProfileId],
+  );
+
+  const authorizedProfiles = useMemo(
+    () => toAuthorizedProfiles(profiles),
+    [profiles],
+  );
+
+  // Input & Workflow State
+  const [publicationType, setPublicationType] =
+    useState<PublicationTypeId>('channel_bulletin');
   const [rawContent, setRawContent] = useState('');
   const [source, setSource] = useState('');
   const [category, setCategory] = useState<CategoryId>('news');
   const [isPaid, setIsPaid] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<SlotId>(
-    () => selectNextHarareSlot(false).slotId,
+    () => selectNextHarareSlot(false, activeProfile.slots).slotId,
   );
   const [autoSlotNote, setAutoSlotNote] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -62,41 +159,83 @@ export default function App() {
   const [weatherNotice, setWeatherNotice] = useState<WeatherFetchNotice | null>(null);
   const [weatherError, setWeatherError] = useState<string | null>(null);
 
-  // Verification & Output state
+  // Automated Screening & Human Verification State
   const [isGenerating, setIsGenerating] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [editedPost, setEditedPost] = useState('');
-  const [checkedFacts, setCheckedFacts] = useState<Record<number, boolean>>({});
+  const [checklistEntries, setChecklistEntries] = useState<HumanChecklistEntry[]>([]);
+  const [editorSignOff, setEditorSignOff] = useState<EditorSignOff>({
+    confirmed: false,
+    note: '',
+  });
+  const [destinationConfirmed, setDestinationConfirmed] = useState(false);
+
   const [refiningAction, setRefiningAction] = useState<RefineAction | null>(null);
   const [refineError, setRefineError] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(
     () => typeof navigator !== 'undefined' && navigator.onLine === false,
   );
 
-  // Publishing & UI feedback state
+  // Publishing & Queue State
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishOutcome, setPublishOutcome] = useState<PublishOutcome | null>(null);
+  const [editorialQueue, setEditorialQueue] = useState<QueuedEditorialItem[]>(() =>
+    loadEditorialQueue(),
+  );
   const [copiedRecently, setCopiedRecently] = useState(false);
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'info' } | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'info' } | null>(
+    null,
+  );
 
   const toastTimerRef = useRef<number | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const outputAnchorRef = useRef<HTMLDivElement | null>(null);
 
-  const isConnected = Boolean(settings.apiToken.trim() && settings.channelId.trim());
+  const isConnected =
+    activeProfile.destinationType === 'whatsapp_channel'
+      ? Boolean(
+          activeProfile.whapiToken.trim() &&
+            WHATSAPP_CHANNEL_JID_PATTERN.test(activeProfile.destination.trim()),
+        )
+      : Boolean(activeProfile.destination.trim());
 
-  const showToast = useCallback((message: string, variant: 'success' | 'info' = 'success') => {
-    setToast({ message, variant });
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
+  const showToast = useCallback(
+    (message: string, variant: 'success' | 'info' = 'success') => {
+      setToast({ message, variant });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, 2800);
+    },
+    [],
+  );
+
+  // Sync non-secret channel metadata to server allowlist
+  const syncProfilesToServer = useCallback(async (profileList: ChannelProfile[]) => {
+    try {
+      await fetch('/api/channels/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          profiles: toAuthorizedProfiles(profileList),
+        }),
+      });
+    } catch {
+      // Ignore transient offline sync failures; server also accepts authorizedProfiles per release request
     }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 2800);
   }, []);
+
+  useEffect(() => {
+    syncProfilesToServer(profiles);
+  }, [profiles, syncProfilesToServer]);
 
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
@@ -139,40 +278,82 @@ export default function App() {
     }
   }, [rawContent, source]);
 
-  const handleSaveSettings = (next: WhapiSettings) => {
+  useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEYS.API_TOKEN, next.apiToken);
-      window.localStorage.setItem(STORAGE_KEYS.CHANNEL_ID, next.channelId);
+      window.localStorage.setItem(
+        STORAGE_KEYS.EDITORIAL_QUEUE,
+        JSON.stringify(editorialQueue),
+      );
     } catch {
-      // Ignore storage quota / sandbox write restrictions and keep in-memory state
+      // Ignore storage restrictions
     }
-    setSettings(next);
+  }, [editorialQueue]);
+
+  const handleSaveProfiles = (
+    nextProfiles: ChannelProfile[],
+    nextActiveProfileId: string,
+  ) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.PROFILES, JSON.stringify(nextProfiles));
+      window.localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE_ID, nextActiveProfileId);
+    } catch {
+      // Keep in-memory state if storage is restricted
+    }
+    setProfiles(nextProfiles);
+    setActiveProfileId(nextActiveProfileId);
+    setDestinationConfirmed(false);
     setIsSettingsOpen(false);
-    showToast('Channel settings saved — Connected to Whapi.Cloud.');
+
+    const nextActive =
+      nextProfiles.find((p) => p.id === nextActiveProfileId) ?? nextProfiles[0];
+    showToast(`Saved ${nextProfiles.length} channel profiles · Active: ${nextActive.name}.`);
   };
 
-  const handleClearSettings = () => {
+  const handleSelectActiveProfile = (nextId: string) => {
+    const target = profiles.find((p) => p.id === nextId);
+    if (!target || target.id === activeProfile.id) return;
+
+    setActiveProfileId(target.id);
+    setDestinationConfirmed(false);
+    setPublishOutcome(null);
     try {
-      window.localStorage.removeItem(STORAGE_KEYS.API_TOKEN);
-      window.localStorage.setItem(STORAGE_KEYS.CHANNEL_ID, DEFAULT_CHANNEL_ID);
+      window.localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE_ID, target.id);
     } catch {
       // Ignore
     }
-    setSettings({ apiToken: '', channelId: DEFAULT_CHANNEL_ID });
-    setIsSettingsOpen(false);
-    showToast('Whapi API token removed.', 'info');
+
+    const nextPick = selectNextHarareSlot(isPaid, target.slots);
+    setSelectedSlotId(nextPick.slotId);
+    const slot = getSlotById(nextPick.slotId, target.slots);
+    setAutoSlotNote(
+      `Switched to ${target.name} · Defaulted to ${slot.time} ${slot.shortLabel}.`,
+    );
+    showToast(`Active channel switched to ${target.name}.`, 'info');
+  };
+
+  const handlePublicationTypeChange = (nextType: PublicationTypeId) => {
+    setPublicationType(nextType);
+    setValidationError(null);
+    const pubMeta = getPublicationTypeById(nextType);
+    if (pubMeta.forcesAdvert) {
+      setIsPaid(true);
+    }
+    if (nextType === 'news_article' && selectedSlotId === 'adverts' && !isPaid) {
+      setSelectedSlotId('evening');
+    }
   };
 
   const handleAutoSelectSlot = () => {
-    const pick = selectNextHarareSlot(isPaid);
-    const slot = getSlotById(pick.slotId);
+    const pick = selectNextHarareSlot(isPaid, activeProfile.slots);
+    const slot = getSlotById(pick.slotId, activeProfile.slots);
     setSelectedSlotId(pick.slotId);
     setAutoSlotNote(
-      `Selected ${slot.time} ${slot.shortLabel} (${pick.dayLabel}) based on ${pick.harareTime} CAT.`,
+      `Selected ${slot.time} ${slot.shortLabel} (${pick.dayLabel}) for ${activeProfile.name} based on ${pick.harareTime} CAT.`,
     );
   };
 
   const handleLoadSample = (sample: SampleBrief) => {
+    setPublicationType(sample.publicationType);
     setRawContent(sample.rawContent);
     setSource(sample.source);
     setCategory(sample.category);
@@ -180,7 +361,6 @@ export default function App() {
     setValidationError(null);
     setApiError(null);
     setPublishOutcome(null);
-    // Keep promo test on a news slot so the user can experience automatic 19:30 routing
     if (sample.label === 'Promo Test' && selectedSlotId === 'adverts') {
       setSelectedSlotId('midday');
     }
@@ -189,12 +369,14 @@ export default function App() {
   const handleReset = () => {
     setRawContent('');
     setSource('');
-    setIsPaid(false);
+    setIsPaid(getPublicationTypeById(publicationType).forcesAdvert);
     setValidationError(null);
     setApiError(null);
     setResult(null);
     setEditedPost('');
-    setCheckedFacts({});
+    setChecklistEntries([]);
+    setEditorSignOff({ confirmed: false, note: '' });
+    setDestinationConfirmed(false);
     setPublishOutcome(null);
     setAutoSlotNote(null);
     setWeatherNotice(null);
@@ -223,7 +405,6 @@ export default function App() {
       const { block, severeLocations, formattedDateLabel } =
         formatWeatherWatchBlock(data);
 
-      // Append cleanly so it merges with any pasted morning news headlines
       setRawContent((prev) =>
         prev.trim().length > 0 ? `${prev.trimEnd()}\n\n${block}` : block,
       );
@@ -256,29 +437,46 @@ export default function App() {
     }
   };
 
+  const initializeVerificationState = (data: VerificationResult) => {
+    setResult(data);
+    setEditedPost(data.formattedPost);
+    setChecklistEntries(
+      data.factCheckChecklist.map((item) => ({
+        claim: item.claim,
+        category: item.category,
+        checked: false,
+        evidenceNote: '',
+      })),
+    );
+    setEditorSignOff({ confirmed: false, note: '' });
+    setDestinationConfirmed(false);
+    setRefineError(null);
+  };
+
   const handleGenerate = async () => {
     setValidationError(null);
     setApiError(null);
     setPublishOutcome(null);
 
     if (!rawContent.trim()) {
-      setValidationError('Please paste raw content into the box before running the audit.');
+      setValidationError('Please paste raw content into the box before running screening.');
       return;
     }
 
     if (!isPaid && !source.trim()) {
       setValidationError(
-        'Source / Reference is mandatory for non-advert posts. Add a source or toggle "Paid promotional post" on.',
+        'Source / Reference is mandatory for non-advert publications. Add a source or select Sponsored Post.',
       );
       return;
     }
 
     setIsGenerating(true);
 
-    // On mobile stacked layout, smoothly scroll to the output panel when generation starts
     if (window.innerWidth < 1024 && outputAnchorRef.current) {
       outputAnchorRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+
+    const currentSlot = getSlotById(selectedSlotId, activeProfile.slots);
 
     try {
       const response = await fetch('/api/editorial/verify', {
@@ -291,8 +489,12 @@ export default function App() {
           rawContent: rawContent.trim(),
           source: source.trim(),
           category,
+          publicationType,
           isPaid,
           selectedSlotId,
+          channelName: activeProfile.name,
+          footerSignature: activeProfile.footerSignature,
+          selectedSlotLabel: currentSlot.label,
         }),
       });
 
@@ -303,23 +505,20 @@ export default function App() {
         return;
       }
 
-      setResult(data);
-      setEditedPost(data.formattedPost);
-      setCheckedFacts({});
-      setRefineError(null);
+      initializeVerificationState(data);
 
-      // Enforce automatic Advert Routing in the slot selector when paid or promo detected
       if (data.finalSlotId !== selectedSlotId) {
+        const adSlot = getSlotById(data.finalSlotId, activeProfile.slots);
         setSelectedSlotId(data.finalSlotId);
         setAutoSlotNote(
-          'Automatically routed to 19:30 Scheduled advertisements due to promotional content.',
+          `Automatically routed to ${adSlot.time} ${adSlot.label} due to promotional/sponsored classification.`,
         );
       }
     } catch (err: unknown) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Network error while verifying submission. Please retry.';
+          : 'Network error while screening submission. Please retry.';
       setApiError(msg);
     } finally {
       setIsGenerating(false);
@@ -339,7 +538,7 @@ export default function App() {
 
     if (!isPaid && !source.trim()) {
       setValidationError(
-        'Source / Reference is mandatory for non-advert posts. Add a source or toggle "Paid promotional post" on.',
+        'Source / Reference is mandatory for non-advert posts. Add a source or select Sponsored Post.',
       );
       return;
     }
@@ -348,26 +547,27 @@ export default function App() {
       rawContent,
       source,
       category,
+      publicationType,
       isPaid,
       selectedSlotId,
+      profile: activeProfile,
     });
 
-    setResult(offlineResult);
-    setEditedPost(offlineResult.formattedPost);
-    setCheckedFacts({});
+    initializeVerificationState(offlineResult);
     if (offlineResult.finalSlotId !== selectedSlotId) {
       setSelectedSlotId(offlineResult.finalSlotId);
     }
-    showToast('Offline rule-based check complete.', 'info');
+    showToast('Offline automated screening complete.', 'info');
   };
 
   const handleApplyRecommendedSlot = (slotId: SlotId) => {
+    const slot = getSlotById(slotId, activeProfile.slots);
     setSelectedSlotId(slotId);
-    setAutoSlotNote(`Applied agent recommendation: ${AGENT_SLOT_LABELS[slotId]}.`);
+    setAutoSlotNote(`Applied slot recommendation: ${slot.time} ${slot.label}.`);
     if (result) {
       setResult({ ...result, finalSlotId: slotId });
     }
-    showToast(`Slot updated to ${AGENT_SLOT_LABELS[slotId]}.`);
+    showToast(`Slot updated to ${slot.time} ${slot.shortLabel}.`);
   };
 
   const handleRefineDraft = async (action: RefineAction) => {
@@ -375,7 +575,11 @@ export default function App() {
     setRefineError(null);
 
     if (isOffline) {
-      const refinedOffline = applyOfflineRefinement(editedPost, action);
+      const refinedOffline = applyOfflineRefinement(
+        editedPost,
+        action,
+        activeProfile.footerSignature,
+      );
       setEditedPost(refinedOffline);
       showToast('Refined offline.', 'info');
       return;
@@ -396,6 +600,7 @@ export default function App() {
           source: source.trim(),
           category,
           finalSlotId: result?.finalSlotId ?? selectedSlotId,
+          footerSignature: activeProfile.footerSignature,
         }),
       });
 
@@ -416,33 +621,25 @@ export default function App() {
     }
   };
 
-  const handleToggleFact = (index: number) => {
-    setCheckedFacts((prev) => ({ ...prev, [index]: !prev[index] }));
-  };
-
-  const handleToggleAllFacts = () => {
-    if (!result) return;
-    const total = result.factCheckChecklist.length;
-    const checkedCount = result.factCheckChecklist.reduce(
-      (sum, _item, idx) => sum + (checkedFacts[idx] ? 1 : 0),
-      0,
+  const handleUpdateChecklistEntry = (
+    index: number,
+    patch: Partial<Pick<HumanChecklistEntry, 'checked' | 'evidenceNote'>>,
+  ) => {
+    setChecklistEntries((prev) =>
+      prev.map((entry, idx) => (idx === index ? { ...entry, ...patch } : entry)),
     );
-    const nextValue = checkedCount !== total;
-    const nextMap: Record<number, boolean> = {};
-    for (let i = 0; i < total; i++) {
-      nextMap[i] = nextValue;
-    }
-    setCheckedFacts(nextMap);
   };
 
-  const handleCopy = async () => {
-    if (!editedPost.trim()) return;
+  const handleUpdateEditorSignOff = (patch: Partial<EditorSignOff>) => {
+    setEditorSignOff((prev) => ({ ...prev, ...patch }));
+  };
+
+  const copyTextToClipboard = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(editedPost);
+      await navigator.clipboard.writeText(text);
     } catch {
-      // Fallback for restricted clipboard contexts
       const textarea = document.createElement('textarea');
-      textarea.value = editedPost;
+      textarea.value = text;
       textarea.setAttribute('readonly', '');
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
@@ -451,6 +648,11 @@ export default function App() {
       document.execCommand('copy');
       document.body.removeChild(textarea);
     }
+  };
+
+  const handleCopy = async () => {
+    if (!editedPost.trim()) return;
+    await copyTextToClipboard(editedPost);
 
     setCopiedRecently(true);
     showToast('Copied!');
@@ -464,58 +666,211 @@ export default function App() {
   };
 
   const handleConfirmPublish = async () => {
-    if (!isConnected || !editedPost.trim() || !result) return;
+    if (!editedPost.trim() || !result) return;
+
+    const gate = validateBeforePublish({
+      draftText: editedPost,
+      publicationType,
+      checklist: checklistEntries,
+      editorSignOff,
+      destinationConfirmed,
+      targetProfileId: activeProfile.id,
+      targetDestination: activeProfile.destination,
+      authorizedProfiles,
+    });
+
+    if (!gate.valid) {
+      setPublishOutcome({
+        type: 'error',
+        message: gate.errors[0] || 'Editorial verification gate blocked release.',
+      });
+      setIsPublishModalOpen(false);
+      return;
+    }
+
+    const slotId = result.finalSlotId ?? selectedSlotId;
+    const targetSlot = getSlotById(slotId, activeProfile.slots);
+
     setIsPublishing(true);
     setPublishOutcome(null);
 
     try {
-      const response = await fetch('/api/whapi/publish', {
+      if (activeProfile.destinationType === 'whatsapp_channel') {
+        if (!isConnected) {
+          setIsPublishModalOpen(false);
+          setPublishOutcome({
+            type: 'error',
+            message: `Whapi.Cloud API token missing for ${activeProfile.name}.`,
+          });
+          return;
+        }
+
+        const response = await fetch('/api/whapi/publish', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${activeProfile.whapiToken.trim()}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            to: activeProfile.destination.trim(),
+            body: editedPost.trim(),
+            profileId: activeProfile.id,
+            publicationType,
+            checklist: checklistEntries,
+            editorSignOff,
+            destinationConfirmed,
+            authorizedProfiles,
+          }),
+        });
+
+        const data = (await response.json()) as {
+          sent?: boolean;
+          messageId?: string;
+          publishedAt?: string;
+          error?: string;
+        };
+
+        setIsPublishModalOpen(false);
+
+        if (!response.ok) {
+          const detail = data.error || `HTTP ${response.status} error.`;
+          setPublishOutcome({
+            type: 'error',
+            message: `Publishing rejected (${response.status}): ${detail}`,
+          });
+          return;
+        }
+
+        setPublishOutcome({
+          type: 'success',
+          channelName: activeProfile.name,
+          destinationType: activeProfile.destinationType,
+          message: `Delivered to ${activeProfile.name} (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.`,
+          messageId: data.messageId,
+          publishedAt: data.publishedAt,
+          slotId,
+        });
+        showToast(`Published live to ${activeProfile.name}!`);
+        return;
+      }
+
+      // Server-side validation for web_github_export and editorial_queue releases
+      const validateRes = await fetch('/api/editorial/validate-release', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${settings.apiToken.trim()}`,
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          to: settings.channelId.trim(),
           body: editedPost.trim(),
+          profileId: activeProfile.id,
+          destination: activeProfile.destination,
+          publicationType,
+          checklist: checklistEntries,
+          editorSignOff,
+          destinationConfirmed,
+          authorizedProfiles,
         }),
       });
 
-      const data = (await response.json()) as {
-        sent?: boolean;
-        messageId?: string;
-        publishedAt?: string;
+      const validateData = (await validateRes.json()) as {
+        approved?: boolean;
+        releasedAt?: string;
         error?: string;
-        statusCode?: number;
       };
 
       setIsPublishModalOpen(false);
 
-      if (!response.ok) {
-        const detail = data.error || `HTTP ${response.status} error from Whapi.Cloud.`;
+      if (!validateRes.ok || !validateData.approved) {
         setPublishOutcome({
           type: 'error',
-          message: `Whapi.Cloud API Error (${response.status}): ${detail}`,
+          message:
+            validateData.error ||
+            `Server release gate rejected dispatch (HTTP ${validateRes.status}).`,
         });
         return;
       }
 
-      const targetSlot = getSlotById(result.finalSlotId);
+      const verifiedCount = checklistEntries.filter(isChecklistEntryVerified).length;
+      const releasedAt = validateData.releasedAt ?? new Date().toISOString();
+
+      if (activeProfile.destinationType === 'web_github_export') {
+        const frontmatter = [
+          '---',
+          `channel: "${activeProfile.name}"`,
+          `destination: "${activeProfile.destination}"`,
+          `publicationType: "${publicationType}"`,
+          `slot: "${targetSlot.time} ${targetSlot.label}"`,
+          `editorialVerification: "${verifiedCount}/${checklistEntries.length} Verified"`,
+          `releasedAt: "${releasedAt}"`,
+          '---',
+          '',
+          editedPost.trim(),
+          '',
+          '## Human Verification Evidence Log',
+          ...checklistEntries.map(
+            (entry, i) =>
+              `${i + 1}. [x] ${entry.claim} — Evidence: ${entry.evidenceNote.trim()}`,
+          ),
+          ...(publicationType === 'news_article'
+            ? ['', `## Editor Sign-Off`, `- Confirmed: ${editorSignOff.note.trim()}`]
+            : []),
+        ].join('\n');
+
+        const blob = new Blob([frontmatter], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `${activeProfile.id}-${releasedAt.slice(0, 10)}.md`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+        await copyTextToClipboard(frontmatter);
+
+        setPublishOutcome({
+          type: 'success',
+          channelName: activeProfile.name,
+          destinationType: activeProfile.destinationType,
+          message: `Validated and exported Markdown bundle for ${activeProfile.name} (${activeProfile.destination}) and copied to clipboard.`,
+          publishedAt: releasedAt,
+          slotId,
+        });
+        showToast(`Exported verified bundle for ${activeProfile.name}!`);
+        return;
+      }
+
+      // editorial_queue
+      const queueItem: QueuedEditorialItem = {
+        id: `${activeProfile.id}-${Date.now().toString(36)}`,
+        channelId: activeProfile.id,
+        channelName: activeProfile.name,
+        publicationType,
+        slotId,
+        slotLabel: `${targetSlot.time} ${targetSlot.shortLabel}`,
+        body: editedPost.trim(),
+        verifiedCount,
+        totalChecklistCount: checklistEntries.length,
+        queuedAt: releasedAt,
+      };
+      setEditorialQueue((prev) => [queueItem, ...prev]);
+
       setPublishOutcome({
         type: 'success',
-        message: `Delivered to ${settings.channelId.trim()} for the ${targetSlot.time} ${targetSlot.label} slot.`,
-        messageId: data.messageId,
-        publishedAt: data.publishedAt,
-        slotId: result.finalSlotId,
+        channelName: activeProfile.name,
+        destinationType: activeProfile.destinationType,
+        message: `Validated and added to ${activeProfile.name} release queue (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.`,
+        publishedAt: releasedAt,
+        slotId,
       });
-      showToast('Published live to Kuvheneka!');
+      showToast(`Released to ${activeProfile.name} queue!`);
     } catch (err: unknown) {
       setIsPublishModalOpen(false);
       const msg =
         err instanceof Error
           ? err.message
-          : 'Network error communicating with Whapi.Cloud.';
+          : 'Network error during publication release.';
       setPublishOutcome({
         type: 'error',
         message: msg,
@@ -525,44 +880,86 @@ export default function App() {
     }
   };
 
-  const totalFacts = result?.factCheckChecklist.length ?? 0;
-  const checkedCount = result
-    ? result.factCheckChecklist.reduce(
-        (sum, _item, idx) => sum + (checkedFacts[idx] ? 1 : 0),
-        0,
-      )
-    : 0;
-
   return (
     <div className="flex min-h-screen flex-col bg-[#0B1220] text-[#F4F1EA]">
       <Header
+        activeChannelName={activeProfile.name}
+        destinationType={activeProfile.destinationType}
         isConnected={isConnected}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Editorial Desk Header Deck */}
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 border-b border-[#1A273D] pb-4">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="font-serif italic text-[15px] text-amber-200/90">
-              &ldquo;Shining a light on jobs, news &amp; opportunities.&rdquo;
-            </p>
-            <span aria-hidden="true" className="text-xs text-[#3C4F6B]">
-              ·
-            </span>
-            <span className="text-xs font-medium text-[#CBD5E1]">
-              {DEVELOPER_CREDIT}
+        {/* Editorial Positioning, Principle Banner & Active Channel Switcher */}
+        <div className="mb-6 space-y-3 border-b border-[#1A273D] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <div>
+              <p className="font-serif text-[15px] font-medium text-amber-200/95">
+                The digital newsroom powering Kuvheneka · From raw information to responsible publication
+              </p>
+              <p className="mt-1 text-xs text-[#8E9EB5]">
+                {activeProfile.tagline}
+              </p>
+            </div>
+
+            {/* Active Channel Profile Switcher */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[#8B9BB2]">Active Channel:</span>
+              <div
+                role="tablist"
+                aria-label="Active publication channel profile"
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#24354F] bg-[#0D1626] p-1"
+              >
+                {profiles.map((profile) => {
+                  const isCurrent = profile.id === activeProfile.id;
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      onClick={() => handleSelectActiveProfile(profile.id)}
+                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                        isCurrent
+                          ? 'bg-amber-500 text-[#0B1220]'
+                          : 'text-[#B5C2D6] hover:bg-[#18263E] hover:text-[#F4F1EA]'
+                      }`}
+                    >
+                      {profile.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Visible Editorial Principle Banner */}
+          <div
+            role="note"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/25 bg-[#101A2C] px-4 py-2.5 text-xs"
+          >
+            <div className="flex items-center gap-2.5 text-[#E2E8F0]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <span>
+                <em className="not-italic font-medium text-amber-100">
+                  AI screening flags red flags and missing details. Human source verification is required before publication.
+                </em>
+              </span>
+            </div>
+            <span className="font-mono text-[11px] text-[#8E9EB5] tabular-nums">
+              {activeProfile.slots.map((s) => s.time).join(' · ')} (CAT)
             </span>
           </div>
-          <p className="text-xs text-[#8595AD] font-mono tabular-nums">
-            Daily schedule: 07:30 · 12:30 · 18:30 · 19:30 Ads (CAT)
-          </p>
         </div>
 
         {/* Two-Column Editorial Workspace */}
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
           <div className="flex flex-col lg:col-span-6 [&>section]:flex-1">
             <InputPanel
+              activeChannelName={activeProfile.name}
+              slots={activeProfile.slots}
+              publicationType={publicationType}
+              onPublicationTypeChange={handlePublicationTypeChange}
               rawContent={rawContent}
               onRawContentChange={(val) => {
                 setRawContent(val);
@@ -577,7 +974,9 @@ export default function App() {
               onCategoryChange={setCategory}
               isPaid={isPaid}
               onIsPaidChange={(val) => {
-                setIsPaid(val);
+                if (!getPublicationTypeById(publicationType).forcesAdvert) {
+                  setIsPaid(val);
+                }
                 if (validationError) setValidationError(null);
               }}
               selectedSlotId={selectedSlotId}
@@ -606,6 +1005,9 @@ export default function App() {
             className="flex flex-col lg:col-span-6 [&>section]:flex-1"
           >
             <OutputPanel
+              activeProfile={activeProfile}
+              authorizedProfiles={authorizedProfiles}
+              publicationType={publicationType}
               result={result}
               editedPost={editedPost}
               onEditedPostChange={setEditedPost}
@@ -617,9 +1019,12 @@ export default function App() {
               onRefineDraft={handleRefineDraft}
               refiningAction={refiningAction}
               refineError={refineError}
-              checkedFacts={checkedFacts}
-              onToggleFact={handleToggleFact}
-              onToggleAllFacts={handleToggleAllFacts}
+              checklistEntries={checklistEntries}
+              onUpdateChecklistEntry={handleUpdateChecklistEntry}
+              editorSignOff={editorSignOff}
+              onUpdateEditorSignOff={handleUpdateEditorSignOff}
+              destinationConfirmed={destinationConfirmed}
+              onDestinationConfirmedChange={setDestinationConfirmed}
               isLoading={isGenerating}
               apiError={apiError}
               onCopy={handleCopy}
@@ -629,6 +1034,14 @@ export default function App() {
               onDismissPublishOutcome={() => setPublishOutcome(null)}
               isConnected={isConnected}
               onOpenSettings={() => setIsSettingsOpen(true)}
+              editorialQueue={editorialQueue}
+              onCopyQueueItem={async (item) => {
+                await copyTextToClipboard(item.body);
+                showToast(`Copied queued post for ${item.channelName}.`);
+              }}
+              onRemoveQueueItem={(id) => {
+                setEditorialQueue((prev) => prev.filter((q) => q.id !== id));
+              }}
             />
           </div>
         </div>
@@ -637,35 +1050,38 @@ export default function App() {
       <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#8898B0] sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span>Kuvheneka WhatsApp Channel · Editorial Desk</span>
+            <span>Kuvheneka Editorial Studio · {activeProfile.name}</span>
             <span aria-hidden="true" className="text-[#3C4F6B]">
               ·
             </span>
             <span className="font-semibold text-[#CBD5E1]">{DEVELOPER_CREDIT}</span>
           </div>
           <span className="font-mono text-[11px] text-[#64758F]">
-            {settings.channelId}
+            {activeProfile.destination}
           </span>
         </div>
       </footer>
 
       <SettingsModal
         isOpen={isSettingsOpen}
-        initialSettings={settings}
-        onSave={handleSaveSettings}
-        onClear={handleClearSettings}
+        profiles={profiles}
+        activeProfileId={activeProfile.id}
+        onSaveProfiles={handleSaveProfiles}
         onClose={() => setIsSettingsOpen(false)}
       />
 
       <PublishModal
         isOpen={isPublishModalOpen}
+        activeProfile={activeProfile}
+        authorizedProfiles={authorizedProfiles}
+        publicationType={publicationType}
         postText={editedPost}
         slotId={result?.finalSlotId ?? selectedSlotId}
-        channelId={settings.channelId}
         isConnected={isConnected}
-        verificationStatus={result?.status ?? 'pass'}
-        uncheckedFactsCount={totalFacts - checkedCount}
-        totalFactsCount={totalFacts}
+        checklistEntries={checklistEntries}
+        editorSignOff={editorSignOff}
+        destinationConfirmed={destinationConfirmed}
+        onDestinationConfirmedChange={setDestinationConfirmed}
         isPublishing={isPublishing}
         onConfirm={handleConfirmPublish}
         onOpenSettings={() => {

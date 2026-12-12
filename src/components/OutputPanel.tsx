@@ -1,32 +1,49 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Archive,
   Bot,
   Check,
   CheckCircle2,
   Copy,
+  Download,
   Eye,
   Languages,
   Loader2,
+  Lock,
   Megaphone,
   Minimize2,
   PencilLine,
   RotateCcw,
   Send,
   ShieldAlert,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import {
+  getPublicationTypeById,
   getSlotById,
+  type ChannelProfile,
+  type EditorSignOff,
+  type HumanChecklistEntry,
+  type PublicationTypeId,
   type PublishOutcome,
+  type QueuedEditorialItem,
   type RefineAction,
   type SlotId,
   type VerificationResult,
 } from '../types/editorial';
+import {
+  validateBeforePublish,
+  type AuthorizedDestinationProfile,
+} from '../shared/publishValidation';
 import { renderWhatsAppBody } from '../utils/whatsappFormat';
 import { VerificationCard } from './VerificationCard';
 
 interface OutputPanelProps {
+  activeProfile: ChannelProfile;
+  authorizedProfiles: AuthorizedDestinationProfile[];
+  publicationType: PublicationTypeId;
   result: VerificationResult | null;
   editedPost: string;
   onEditedPostChange: (value: string) => void;
@@ -36,9 +53,15 @@ interface OutputPanelProps {
   onRefineDraft: (action: RefineAction) => void;
   refiningAction: RefineAction | null;
   refineError: string | null;
-  checkedFacts: Record<number, boolean>;
-  onToggleFact: (index: number) => void;
-  onToggleAllFacts: () => void;
+  checklistEntries: HumanChecklistEntry[];
+  onUpdateChecklistEntry: (
+    index: number,
+    patch: Partial<Pick<HumanChecklistEntry, 'checked' | 'evidenceNote'>>,
+  ) => void;
+  editorSignOff: EditorSignOff;
+  onUpdateEditorSignOff: (patch: Partial<EditorSignOff>) => void;
+  destinationConfirmed: boolean;
+  onDestinationConfirmedChange: (value: boolean) => void;
   isLoading: boolean;
   apiError: string | null;
   onCopy: () => void;
@@ -48,6 +71,9 @@ interface OutputPanelProps {
   onDismissPublishOutcome: () => void;
   isConnected: boolean;
   onOpenSettings: () => void;
+  editorialQueue: QueuedEditorialItem[];
+  onCopyQueueItem: (item: QueuedEditorialItem) => void;
+  onRemoveQueueItem: (id: string) => void;
 }
 
 const COPILOT_ACTIONS: Array<{
@@ -61,6 +87,9 @@ const COPILOT_ACTIONS: Array<{
 ];
 
 export function OutputPanel({
+  activeProfile,
+  authorizedProfiles,
+  publicationType,
   result,
   editedPost,
   onEditedPostChange,
@@ -70,9 +99,12 @@ export function OutputPanel({
   onRefineDraft,
   refiningAction,
   refineError,
-  checkedFacts,
-  onToggleFact,
-  onToggleAllFacts,
+  checklistEntries,
+  onUpdateChecklistEntry,
+  editorSignOff,
+  onUpdateEditorSignOff,
+  destinationConfirmed,
+  onDestinationConfirmedChange,
   isLoading,
   apiError,
   onCopy,
@@ -82,12 +114,39 @@ export function OutputPanel({
   onDismissPublishOutcome,
   isConnected,
   onOpenSettings,
+  editorialQueue,
+  onCopyQueueItem,
+  onRemoveQueueItem,
 }: OutputPanelProps) {
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
 
-  const finalSlot = result ? getSlotById(currentSlotId) : null;
-  const originalSlot = result ? getSlotById(result.originalSlotId) : null;
+  const slots = activeProfile.slots;
+  const finalSlot = result ? getSlotById(currentSlotId, slots) : null;
+  const originalSlot = result ? getSlotById(result.originalSlotId, slots) : null;
+  const advertSlot = getSlotById('adverts', slots);
   const isEdited = Boolean(result && editedPost !== result.formattedPost);
+
+  const validation = validateBeforePublish({
+    draftText: editedPost,
+    publicationType,
+    checklist: checklistEntries,
+    editorSignOff,
+    destinationConfirmed,
+    targetProfileId: activeProfile.id,
+    targetDestination: activeProfile.destination,
+    authorizedProfiles,
+  });
+
+  const requiresWhapiAuth = activeProfile.destinationType === 'whatsapp_channel';
+  const canOpenPublishConfirm =
+    validation.valid && (!requiresWhapiAuth || isConnected);
+
+  const publishButtonLabel =
+    activeProfile.destinationType === 'whatsapp_channel'
+      ? `Publish Directly to ${activeProfile.name}`
+      : activeProfile.destinationType === 'web_github_export'
+        ? `Export Verified Bundle (${activeProfile.name})`
+        : `Release to ${activeProfile.name} Queue`;
 
   return (
     <section
@@ -101,10 +160,12 @@ export function OutputPanel({
             id="verified-output-heading"
             className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#F4F1EA]"
           >
-            Verified WhatsApp Output &amp; Publisher
+            Verified Editorial Output &amp; Publisher
           </h2>
           <p className="mt-0.5 text-[13px] text-[#97A6BC]">
-            Review scam risk &amp; CAT slot, refine with Co-Pilot controls, then copy or publish live.
+            Complete human checklist notes, resolve placeholders, and confirm{' '}
+            <strong className="font-medium text-[#CBD5E1]">{activeProfile.name}</strong>{' '}
+            before release.
           </p>
         </div>
 
@@ -148,8 +209,8 @@ export function OutputPanel({
               <div className="min-w-0 text-sm">
                 <p className="font-semibold">
                   {publishOutcome.type === 'success'
-                    ? 'Published live to Kuvheneka!'
-                    : 'Publishing failed'}
+                    ? `Dispatched for ${publishOutcome.channelName ?? activeProfile.name}`
+                    : 'Release blocked or failed'}
                 </p>
                 <p className="mt-0.5 text-[13px] leading-relaxed break-words opacity-90">
                   {publishOutcome.message}
@@ -183,7 +244,7 @@ export function OutputPanel({
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <p className="font-semibold">Editorial Agent failed</p>
+              <p className="font-semibold">Automated screening failed</p>
               <p className="mt-0.5 text-[13px] text-rose-200/90 break-words">{apiError}</p>
             </div>
           </div>
@@ -239,29 +300,29 @@ export function OutputPanel({
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#94A4BA]">
               Paste a draft on the left and click{' '}
               <span className="font-medium text-[#E2E8F0]">Run Editorial Agent</span>.
-              Every submission passes through three checks before publishing.
+              Automated screening flags risks first; human verification unlocks release.
             </p>
 
             <ol className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-4 border-t border-[#1F2E46] pt-6 text-left sm:grid-cols-3">
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">01.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Scam Risk Audit</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Automated Screening</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  Flags EcoCash/InnBucks fee traps, Gmail recruiters, and stale forwards.
+                  Flags EcoCash/InnBucks fee traps, Gmail recruiters, and missing fields.
                 </p>
               </li>
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">02.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">CAT Slot Routing</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Evidence Checklist</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  Matches 07:30, 12:30, 18:30, or 19:30 Ads automatically.
+                  Requires human checkmarks with primary source notes on every claim.
                 </p>
               </li>
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">03.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Co-Pilot Polish</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Channel Gate</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  1-tap tightening, safety disclaimers, or Bilingual Shonglish polish.
+                  Blocks release until placeholders are resolved and destination confirmed.
                 </p>
               </li>
             </ol>
@@ -283,17 +344,16 @@ export function OutputPanel({
                 />
                 <div className="min-w-0 text-[13px] leading-relaxed">
                   <p className="font-bold text-amber-200">
-                    Advert Routing Applied — Moved from {originalSlot.time} to 19:30
+                    Advert Routing Applied — Moved from {originalSlot.time} to {advertSlot.time}
                   </p>
                   <p className="mt-0.5 text-amber-100/90">
                     You selected{' '}
                     <span className="font-medium">
                       {originalSlot.time} {originalSlot.label}
                     </span>
-                    , but this submission was classified as promotional. It has been
-                    re-routed to{' '}
+                    , but this submission was routed as promotional to{' '}
                     <span className="font-semibold">
-                      19:30 — 📢 Scheduled advertisements
+                      {advertSlot.time} — {advertSlot.emoji} {advertSlot.label}
                     </span>{' '}
                     with <span className="font-mono text-amber-200">*ADVERT*</span>{' '}
                     prepended.
@@ -307,7 +367,7 @@ export function OutputPanel({
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/8 px-4 py-2.5 text-xs text-amber-200">
                 <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>
-                  Scheduled as an advert for <strong className="font-semibold">19:30</strong> with{' '}
+                  Scheduled as an advert for <strong className="font-semibold">{advertSlot.time}</strong> with{' '}
                   <span className="font-mono">*ADVERT*</span> prepended.
                   {result.promotionalReason ? ` (${result.promotionalReason})` : ''}
                 </span>
@@ -317,11 +377,14 @@ export function OutputPanel({
             {/* Verification Audit Card */}
             <VerificationCard
               result={result}
+              slots={slots}
               currentSlotId={currentSlotId}
               onApplyRecommendedSlot={onApplyRecommendedSlot}
-              checkedFacts={checkedFacts}
-              onToggleFact={onToggleFact}
-              onToggleAllFacts={onToggleAllFacts}
+              publicationType={publicationType}
+              checklistEntries={checklistEntries}
+              onUpdateChecklistEntry={onUpdateChecklistEntry}
+              editorSignOff={editorSignOff}
+              onUpdateEditorSignOff={onUpdateEditorSignOff}
             />
 
             {/* Interactive Editor Co-Pilot Controls */}
@@ -406,7 +469,7 @@ export function OutputPanel({
                     }`}
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>WhatsApp Preview</span>
+                    <span>Channel Preview</span>
                   </button>
                 </div>
 
@@ -433,29 +496,38 @@ export function OutputPanel({
               {viewMode === 'edit' ? (
                 <div className="flex-1 flex flex-col">
                   <label htmlFor="generated-post-editor" className="sr-only">
-                    Editable WhatsApp post draft
+                    Editable channel post draft
                   </label>
                   <textarea
                     id="generated-post-editor"
                     value={editedPost}
                     onChange={(e) => onEditedPostChange(e.target.value)}
-                    rows={14}
-                    className="min-h-[300px] w-full flex-1 resize-y rounded-xl border border-[#253650] bg-[#0C1422] px-4 py-4 font-sans text-[14.5px] leading-[1.6] text-[#F4F1EA] transition-colors hover:border-[#334A6C] focus:border-amber-400 focus:outline-none"
+                    rows={13}
+                    className={`min-h-[280px] w-full flex-1 resize-y rounded-xl border bg-[#0C1422] px-4 py-4 font-sans text-[14.5px] leading-[1.6] text-[#F4F1EA] transition-colors focus:border-amber-400 focus:outline-none ${
+                      validation.hasConfirmPlaceholders
+                        ? 'border-rose-500/60'
+                        : 'border-[#253650] hover:border-[#334A6C]'
+                    }`}
                   />
-                  <p className="mt-1.5 text-xs text-[#7E8FA8]">
-                    Editable — make final phrasing tweaks before copying or publishing. Supports WhatsApp{' '}
-                    <span className="font-mono text-[#B7C4D7]">*bold*</span> and{' '}
-                    <span className="font-mono text-[#B7C4D7]">_italic_</span>.
-                  </p>
+                  {validation.hasConfirmPlaceholders ? (
+                    <p role="alert" className="mt-1.5 text-xs font-medium text-rose-300">
+                      Unresolved <span className="font-mono">[CONFIRM BEFORE PUBLISHING]</span> placeholder detected in draft — replace or remove it before publishing.
+                    </p>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-[#7E8FA8]">
+                      Editable — make final phrasing tweaks before copying or releasing. Supports WhatsApp{' '}
+                      <span className="font-mono text-[#B7C4D7]">*bold*</span> and{' '}
+                      <span className="font-mono text-[#B7C4D7]">_italic_</span>.
+                    </p>
+                  )}
                 </div>
               ) : (
-                <div className="whatsapp-wallpaper min-h-[300px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
-                  {/* Channel Header Strip */}
+                <div className="whatsapp-wallpaper min-h-[280px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
                   <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
                     <div className="h-8 w-8 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
                       <img
                         src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
-                        alt="Kuvheneka Channel"
+                        alt={activeProfile.name}
                         width={32}
                         height={32}
                         referrerPolicy="no-referrer"
@@ -463,14 +535,20 @@ export function OutputPanel({
                       />
                     </div>
                     <div className="min-w-0 leading-tight">
-                      <p className="text-sm font-semibold text-[#F1F5F9]">Kuvheneka</p>
+                      <p className="text-sm font-semibold text-[#F1F5F9]">
+                        {activeProfile.name}
+                      </p>
                       <p className="text-[11px] text-[#94A3B8]">
-                        WhatsApp Channel · {finalSlot ? `${finalSlot.time} CAT` : ''}
+                        {activeProfile.destinationType === 'whatsapp_channel'
+                          ? 'WhatsApp Channel'
+                          : activeProfile.destinationType === 'web_github_export'
+                            ? 'Web / GitHub Export'
+                            : 'Editorial Release Queue'}{' '}
+                        · {finalSlot ? `${finalSlot.time} CAT` : ''}
                       </p>
                     </div>
                   </div>
 
-                  {/* Message Bubble */}
                   <div className="max-w-[92%] rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[14px] text-[#E9EDEF] shadow-md shadow-black/25">
                     {renderWhatsAppBody(editedPost)}
                     <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#8696A0] font-mono tabular-nums">
@@ -478,6 +556,59 @@ export function OutputPanel({
                     </div>
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* Strict Publication Gate & Target Destination Confirmation */}
+            <div className="rounded-xl border border-[#263854] bg-[#0D1626] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Lock
+                    className={`h-4 w-4 shrink-0 ${
+                      validation.valid ? 'text-emerald-400' : 'text-amber-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs font-semibold text-[#F4F1EA]">
+                    Publication Release Gate ({getPublicationTypeById(publicationType).label})
+                  </span>
+                </div>
+                <span
+                  className={`font-mono text-xs font-semibold tabular-nums ${
+                    validation.valid ? 'text-emerald-300' : 'text-amber-300'
+                  }`}
+                >
+                  Editorial Verification: {validation.verifiedCount}/{validation.totalChecklistCount} Verified
+                </span>
+              </div>
+
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#22324B] bg-[#0A111D] p-3 text-xs text-[#E2E8F0]">
+                <input
+                  type="checkbox"
+                  checked={destinationConfirmed}
+                  onChange={(e) => onDestinationConfirmedChange(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+                />
+                <span className="leading-snug">
+                  Confirm release destination:{' '}
+                  <strong className="font-semibold text-amber-200">
+                    {activeProfile.name}
+                  </strong>{' '}
+                  (<span className="font-mono text-[#B9C6D9]">{activeProfile.destination}</span>)
+                </span>
+              </label>
+
+              {!validation.valid && (
+                <ul className="space-y-1 text-xs text-rose-200/95">
+                  {validation.errors.map((err, idx) => (
+                    <li key={`${err.slice(0, 20)}-${idx}`} className="flex items-start gap-1.5">
+                      <span aria-hidden="true" className="text-rose-400">
+                        •
+                      </span>
+                      <span>{err}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 
@@ -506,17 +637,30 @@ export function OutputPanel({
                 <button
                   type="button"
                   onClick={onRequestPublish}
-                  disabled={!editedPost.trim()}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-[#051B11] transition-colors duration-150 hover:bg-emerald-400 active:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                  disabled={!canOpenPublishConfirm}
+                  title={
+                    !validation.valid
+                      ? validation.errors[0]
+                      : requiresWhapiAuth && !isConnected
+                        ? 'Configure Whapi credentials in Channel Settings'
+                        : undefined
+                  }
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-[#051B11] transition-colors duration-150 hover:bg-emerald-400 active:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>Publish Directly to Kuvheneka</span>
+                  {activeProfile.destinationType === 'web_github_export' ? (
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                  ) : activeProfile.destinationType === 'editorial_queue' ? (
+                    <Archive className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="truncate">{publishButtonLabel}</span>
                 </button>
               </div>
 
-              {!isConnected && (
+              {requiresWhapiAuth && !isConnected && (
                 <p className="mt-2.5 text-center text-xs text-amber-300/90 sm:text-right">
-                  Whapi.Cloud not connected yet —{' '}
+                  Whapi.Cloud not connected for {activeProfile.name} —{' '}
                   <button
                     type="button"
                     onClick={onOpenSettings}
@@ -530,8 +674,63 @@ export function OutputPanel({
             </div>
           </>
         )}
+
+        {/* Saved Verified Release Queue (for editorial_queue / web_github_export releases) */}
+        {editorialQueue.length > 0 && (
+          <div className="border-t border-[#1E2C42] pt-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Archive className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <h3 className="text-xs font-semibold text-[#F4F1EA]">
+                  Verified Channel Release Queue ({editorialQueue.length})
+                </h3>
+              </div>
+              <span className="text-[11px] text-[#7E90A8]">Stored locally</span>
+            </div>
+            <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
+              {editorialQueue.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-[#22324B] bg-[#0D1626] px-3.5 py-2.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-amber-200">{item.channelName}</span>
+                      <span className="text-[#586A85]">·</span>
+                      <span className="font-mono text-[#B8C5D8]">{item.slotLabel}</span>
+                      <span className="text-[#586A85]">·</span>
+                      <span className="font-mono text-emerald-300">
+                        {item.verifiedCount}/{item.totalChecklistCount} Verified
+                      </span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11.5px] text-[#94A4BA]">
+                      {item.body}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onCopyQueueItem(item)}
+                      aria-label="Copy queued release"
+                      className="rounded p-1.5 text-[#97A8BF] hover:bg-[#1A2840] hover:text-[#F4F1EA]"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveQueueItem(item.id)}
+                      aria-label="Remove queued release"
+                      className="rounded p-1.5 text-[#97A8BF] hover:bg-rose-950/50 hover:text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );
 }
-
