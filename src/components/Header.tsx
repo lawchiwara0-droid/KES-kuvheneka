@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CheckCircle2, AlertCircle, Settings2 } from 'lucide-react';
 
 interface HeaderProps {
@@ -5,35 +6,34 @@ interface HeaderProps {
   onOpenSettings: () => void;
 }
 
+const KUVHENEKA_LOGO_SRC = './assets/aistudio/kuvheneka_847bc4a1.jpg';
+
 export function Header({ isConnected, onOpenSettings }: HeaderProps) {
+  const [logoFailed, setLogoFailed] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 border-b border-[#1E2D45] bg-[#0B1220]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Brand Zone: single-line mark + editorial display title */}
+        {/* Brand Zone: official Kuvheneka logo + editorial display title */}
         <div className="flex items-center gap-3 min-w-0">
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="32" height="32" rx="7" fill="#142034" stroke="#2B3E5C" strokeWidth="1" />
-            <circle cx="16" cy="17.5" r="5" fill="#F59E0B" />
-            <path
-              d="M16 5.5V9.5M7.5 11.5L10.3 13.7M24.5 11.5L21.7 13.7M6 19H9M23 19H26"
-              stroke="#FCD34D"
-              strokeWidth="1.8"
-              strokeLinecap="round"
+          {!logoFailed ? (
+            <img
+              src={KUVHENEKA_LOGO_SRC}
+              alt="Kuvheneka — Jobs, News & Notices"
+              width={36}
+              height={36}
+              referrerPolicy="no-referrer"
+              onError={() => setLogoFailed(true)}
+              className="h-9 w-9 rounded-lg border border-[#2B3E5C] bg-white object-cover shrink-0"
             />
-            <path
-              d="M9.5 25H22.5"
-              stroke="#94A3B8"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-          </svg>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/40 bg-[#142034] font-serif text-base font-bold text-amber-300 shrink-0"
+            >
+              K
+            </div>
+          )}
           <h1 className="font-serif text-lg sm:text-[1.35rem] font-semibold tracking-[-0.015em] text-[#F4F1EA] truncate whitespace-nowrap">
             Kuvheneka Editorial Studio
           </h1>

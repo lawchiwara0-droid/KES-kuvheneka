@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Bot,
   Check,
   CheckCircle2,
   Copy,
@@ -222,22 +223,15 @@ export function OutputPanel({
         {/* Empty State */}
         {!isLoading && !result && (
           <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#2A3B57] bg-[#0D1625]/70 px-6 py-12 text-center sm:px-10">
-            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-amber-400/30 bg-amber-500/10">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="13" r="4" fill="#F59E0B" />
-                <path
-                  d="M12 3v3M5.6 7.6l2.1 2.1M18.4 7.6l-2.1 2.1M3 14h3M18 14h3M7 20h10"
-                  stroke="#FCD34D"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
-              </svg>
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#2B3E5C] bg-white shadow-sm">
+              <img
+                src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                alt="Kuvheneka — Jobs, News & Notices"
+                width={56}
+                height={56}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
             </div>
             <h3 className="font-serif text-xl font-medium text-[#F4F1EA]">
               Ready for your next dispatch
@@ -332,10 +326,19 @@ export function OutputPanel({
 
             {/* Interactive Editor Co-Pilot Controls */}
             <div className="rounded-xl border border-[#24354F] bg-[#0D1626] px-4 py-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#C7D3E3]">
-                  Editor Co-Pilot Controls
-                </span>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="text-xs font-semibold text-[#C7D3E3]">
+                    Editor Co-Pilot Controls
+                  </span>
+                  <span aria-hidden="true" className="text-xs text-[#3C4F6B]">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-950/35 px-2 py-0.5 text-[11px] font-medium text-emerald-300/95">
+                    <Bot className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                    <span>AI Gatekeeper &amp; Desk Agent Active</span>
+                  </span>
+                </div>
                 <span className="text-[11px] text-[#7E90A8]">
                   1-tap draft refinement
                 </span>
@@ -449,8 +452,15 @@ export function OutputPanel({
                 <div className="whatsapp-wallpaper min-h-[300px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
                   {/* Channel Header Strip */}
                   <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/40 text-xs font-serif font-bold text-amber-300 shrink-0">
-                      K
+                    <div className="h-8 w-8 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
+                      <img
+                        src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                        alt="Kuvheneka Channel"
+                        width={32}
+                        height={32}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <div className="min-w-0 leading-tight">
                       <p className="text-sm font-semibold text-[#F1F5F9]">Kuvheneka</p>
