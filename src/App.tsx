@@ -6,17 +6,24 @@ import { PublishModal } from './components/PublishModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Toast } from './components/Toast';
 import {
+  AGENT_SLOT_LABELS,
   DEFAULT_CHANNEL_ID,
+  DEVELOPER_CREDIT,
   STORAGE_KEYS,
   getSlotById,
   selectNextHarareSlot,
   type CategoryId,
   type PublishOutcome,
+  type RefineAction,
   type SampleBrief,
   type SlotId,
   type VerificationResult,
   type WhapiSettings,
 } from './types/editorial';
+import {
+  applyOfflineRefinement,
+  runOfflineGatekeeper,
+} from './utils/offlineGatekeeper';
 import {
   MSD_DEFAULT_SOURCE,
   formatWeatherWatchBlock,
@@ -61,6 +68,11 @@ export default function App() {
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [editedPost, setEditedPost] = useState('');
   const [checkedFacts, setCheckedFacts] = useState<Record<number, boolean>>({});
+  const [refiningAction, setRefiningAction] = useState<RefineAction | null>(null);
+  const [refineError, setRefineError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false,
+  );
 
   // Publishing & UI feedback state
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
@@ -87,11 +99,45 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEYS.DRAFT_CACHE);
+      if (saved) {
+        const parsed = JSON.parse(saved) as { rawContent?: string; source?: string };
+        if (typeof parsed.rawContent === 'string' && parsed.rawContent) {
+          setRawContent(parsed.rawContent);
+        }
+        if (typeof parsed.source === 'string' && parsed.source) {
+          setSource(parsed.source);
+        }
+      }
+    } catch {
+      // Ignore invalid cached draft
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.DRAFT_CACHE,
+        JSON.stringify({ rawContent, source }),
+      );
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [rawContent, source]);
 
   const handleSaveSettings = (next: WhapiSettings) => {
     try {
@@ -260,6 +306,7 @@ export default function App() {
       setResult(data);
       setEditedPost(data.formattedPost);
       setCheckedFacts({});
+      setRefineError(null);
 
       // Enforce automatic Advert Routing in the slot selector when paid or promo detected
       if (data.finalSlotId !== selectedSlotId) {
@@ -276,6 +323,96 @@ export default function App() {
       setApiError(msg);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleRunOfflineCheck = () => {
+    setValidationError(null);
+    setApiError(null);
+    setRefineError(null);
+    setPublishOutcome(null);
+
+    if (!rawContent.trim()) {
+      setValidationError('Please paste raw content into the box before running the offline check.');
+      return;
+    }
+
+    if (!isPaid && !source.trim()) {
+      setValidationError(
+        'Source / Reference is mandatory for non-advert posts. Add a source or toggle "Paid promotional post" on.',
+      );
+      return;
+    }
+
+    const offlineResult = runOfflineGatekeeper({
+      rawContent,
+      source,
+      category,
+      isPaid,
+      selectedSlotId,
+    });
+
+    setResult(offlineResult);
+    setEditedPost(offlineResult.formattedPost);
+    setCheckedFacts({});
+    if (offlineResult.finalSlotId !== selectedSlotId) {
+      setSelectedSlotId(offlineResult.finalSlotId);
+    }
+    showToast('Offline rule-based check complete.', 'info');
+  };
+
+  const handleApplyRecommendedSlot = (slotId: SlotId) => {
+    setSelectedSlotId(slotId);
+    setAutoSlotNote(`Applied agent recommendation: ${AGENT_SLOT_LABELS[slotId]}.`);
+    if (result) {
+      setResult({ ...result, finalSlotId: slotId });
+    }
+    showToast(`Slot updated to ${AGENT_SLOT_LABELS[slotId]}.`);
+  };
+
+  const handleRefineDraft = async (action: RefineAction) => {
+    if (!editedPost.trim() || refiningAction) return;
+    setRefineError(null);
+
+    if (isOffline) {
+      const refinedOffline = applyOfflineRefinement(editedPost, action);
+      setEditedPost(refinedOffline);
+      showToast('Refined offline.', 'info');
+      return;
+    }
+
+    setRefiningAction(action);
+    try {
+      const response = await fetch('/api/editorial/refine', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          draftText: editedPost,
+          action,
+          isAdvert: result?.isAdvert ?? isPaid,
+          source: source.trim(),
+          category,
+          finalSlotId: result?.finalSlotId ?? selectedSlotId,
+        }),
+      });
+
+      const data = (await response.json()) as { refinedPost?: string; error?: string };
+      if (!response.ok || !data.refinedPost) {
+        setRefineError(data.error || `Refinement failed (HTTP ${response.status}).`);
+        return;
+      }
+
+      setEditedPost(data.refinedPost);
+      showToast('Draft refined by Editorial Co-Pilot.');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Network error refining draft.';
+      setRefineError(msg);
+    } finally {
+      setRefiningAction(null);
     }
   };
 
@@ -404,11 +541,19 @@ export default function App() {
       />
 
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Quiet Editorial Deck */}
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-[#1A273D] pb-4">
-          <p className="font-serif italic text-[15px] text-amber-200/90">
-            &ldquo;Shining a light on jobs, news &amp; opportunities.&rdquo;
-          </p>
+        {/* Editorial Desk Header Deck */}
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5 border-b border-[#1A273D] pb-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="font-serif italic text-[15px] text-amber-200/90">
+              &ldquo;Shining a light on jobs, news &amp; opportunities.&rdquo;
+            </p>
+            <span aria-hidden="true" className="text-xs text-[#3C4F6B]">
+              ·
+            </span>
+            <span className="text-xs font-medium text-[#CBD5E1]">
+              {DEVELOPER_CREDIT}
+            </span>
+          </div>
           <p className="text-xs text-[#8595AD] font-mono tabular-nums">
             Daily schedule: 07:30 · 12:30 · 18:30 · 19:30 Ads (CAT)
           </p>
@@ -447,6 +592,8 @@ export default function App() {
               weatherNotice={weatherNotice}
               weatherError={weatherError}
               onGenerate={handleGenerate}
+              onRunOfflineCheck={handleRunOfflineCheck}
+              isOffline={isOffline}
               onReset={handleReset}
               onLoadSample={handleLoadSample}
               isLoading={isGenerating}
@@ -465,6 +612,11 @@ export default function App() {
               onRevertEdits={() => {
                 if (result) setEditedPost(result.formattedPost);
               }}
+              currentSlotId={selectedSlotId}
+              onApplyRecommendedSlot={handleApplyRecommendedSlot}
+              onRefineDraft={handleRefineDraft}
+              refiningAction={refiningAction}
+              refineError={refineError}
               checkedFacts={checkedFacts}
               onToggleFact={handleToggleFact}
               onToggleAllFacts={handleToggleAllFacts}
@@ -482,9 +634,15 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#73839C] sm:px-6 lg:px-8">
+      <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#8898B0] sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>Kuvheneka WhatsApp Channel · Editorial Desk</span>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span>Kuvheneka WhatsApp Channel · Editorial Desk</span>
+            <span aria-hidden="true" className="text-[#3C4F6B]">
+              ·
+            </span>
+            <span className="font-semibold text-[#CBD5E1]">{DEVELOPER_CREDIT}</span>
+          </div>
           <span className="font-mono text-[11px] text-[#64758F]">
             {settings.channelId}
           </span>

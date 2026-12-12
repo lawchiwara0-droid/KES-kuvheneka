@@ -5,15 +5,21 @@ import {
   CheckCircle2,
   Copy,
   Eye,
+  Languages,
+  Loader2,
   Megaphone,
+  Minimize2,
   PencilLine,
   RotateCcw,
   Send,
+  ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import {
   getSlotById,
   type PublishOutcome,
+  type RefineAction,
+  type SlotId,
   type VerificationResult,
 } from '../types/editorial';
 import { renderWhatsAppBody } from '../utils/whatsappFormat';
@@ -24,6 +30,11 @@ interface OutputPanelProps {
   editedPost: string;
   onEditedPostChange: (value: string) => void;
   onRevertEdits: () => void;
+  currentSlotId: SlotId;
+  onApplyRecommendedSlot: (slotId: SlotId) => void;
+  onRefineDraft: (action: RefineAction) => void;
+  refiningAction: RefineAction | null;
+  refineError: string | null;
   checkedFacts: Record<number, boolean>;
   onToggleFact: (index: number) => void;
   onToggleAllFacts: () => void;
@@ -38,11 +49,26 @@ interface OutputPanelProps {
   onOpenSettings: () => void;
 }
 
+const COPILOT_ACTIONS: Array<{
+  id: RefineAction;
+  label: string;
+  icon: typeof Minimize2;
+}> = [
+  { id: 'shorter', label: 'Make Shorter & Punchier', icon: Minimize2 },
+  { id: 'scam_disclaimer', label: 'Add Scam-Awareness Disclaimer', icon: ShieldAlert },
+  { id: 'shonglish', label: 'Bilingual Shonglish Polish', icon: Languages },
+];
+
 export function OutputPanel({
   result,
   editedPost,
   onEditedPostChange,
   onRevertEdits,
+  currentSlotId,
+  onApplyRecommendedSlot,
+  onRefineDraft,
+  refiningAction,
+  refineError,
   checkedFacts,
   onToggleFact,
   onToggleAllFacts,
@@ -58,7 +84,7 @@ export function OutputPanel({
 }: OutputPanelProps) {
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
 
-  const finalSlot = result ? getSlotById(result.finalSlotId) : null;
+  const finalSlot = result ? getSlotById(currentSlotId) : null;
   const originalSlot = result ? getSlotById(result.originalSlotId) : null;
   const isEdited = Boolean(result && editedPost !== result.formattedPost);
 
@@ -77,7 +103,7 @@ export function OutputPanel({
             Verified WhatsApp Output &amp; Publisher
           </h2>
           <p className="mt-0.5 text-[13px] text-[#97A6BC]">
-            Review audit checks, polish the formatted message, then copy or publish live.
+            Review scam risk &amp; CAT slot, refine with Co-Pilot controls, then copy or publish live.
           </p>
         </div>
 
@@ -156,7 +182,7 @@ export function OutputPanel({
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <p className="font-semibold">Editorial verification failed</p>
+              <p className="font-semibold">Editorial Agent failed</p>
               <p className="mt-0.5 text-[13px] text-rose-200/90 break-words">{apiError}</p>
             </div>
           </div>
@@ -217,33 +243,31 @@ export function OutputPanel({
               Ready for your next dispatch
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#94A4BA]">
-              Paste a draft on the left and select{' '}
-              <span className="font-medium text-[#E2E8F0]">
-                Filter, Verify &amp; Generate Post
-              </span>
-              . Every submission passes through three checks before publishing.
+              Paste a draft on the left and click{' '}
+              <span className="font-medium text-[#E2E8F0]">Run Editorial Agent</span>.
+              Every submission passes through three checks before publishing.
             </p>
 
             <ol className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-4 border-t border-[#1F2E46] pt-6 text-left sm:grid-cols-3">
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">01.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Advert Routing</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Scam Risk Audit</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  Promos automatically shift to 19:30 with *ADVERT* prepended.
+                  Flags EcoCash/InnBucks fee traps, Gmail recruiters, and stale forwards.
                 </p>
               </li>
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">02.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Fact Audit</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">CAT Slot Routing</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  Missing job or business fields, rumors, and claims are flagged.
+                  Matches 07:30, 12:30, 18:30, or 19:30 Ads automatically.
                 </p>
               </li>
               <li>
                 <span className="font-mono text-xs text-amber-400 tabular-nums">03.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">WhatsApp Polish</p>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Co-Pilot Polish</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
-                  Native bold, bullets, source line, and Kuvheneka footer added.
+                  1-tap tightening, safety disclaimers, or Bilingual Shonglish polish.
                 </p>
               </li>
             </ol>
@@ -299,10 +323,51 @@ export function OutputPanel({
             {/* Verification Audit Card */}
             <VerificationCard
               result={result}
+              currentSlotId={currentSlotId}
+              onApplyRecommendedSlot={onApplyRecommendedSlot}
               checkedFacts={checkedFacts}
               onToggleFact={onToggleFact}
               onToggleAllFacts={onToggleAllFacts}
             />
+
+            {/* Interactive Editor Co-Pilot Controls */}
+            <div className="rounded-xl border border-[#24354F] bg-[#0D1626] px-4 py-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#C7D3E3]">
+                  Editor Co-Pilot Controls
+                </span>
+                <span className="text-[11px] text-[#7E90A8]">
+                  1-tap draft refinement
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {COPILOT_ACTIONS.map((item) => {
+                  const Icon = item.icon;
+                  const isBusy = refiningAction === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onRefineDraft(item.id)}
+                      disabled={Boolean(refiningAction) || !editedPost.trim()}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2C3F5E] bg-[#142238] px-3 py-1.5 text-xs font-semibold text-[#E8EDF5] transition-colors hover:border-amber-400/50 hover:bg-[#192B47] hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
+                    >
+                      {isBusy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" aria-hidden="true" />
+                      ) : (
+                        <Icon className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                      )}
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {refineError && (
+                <p role="alert" className="mt-2 text-xs text-rose-300">
+                  {refineError}
+                </p>
+              )}
+            </div>
 
             {/* Draft Toolbar */}
             <div className="flex flex-col flex-1">
@@ -423,7 +488,7 @@ export function OutputPanel({
                   ) : (
                     <>
                       <Copy className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                      <span>Copy for WhatsApp</span>
+                      <span>Copy for WhatsApp Channel</span>
                     </>
                   )}
                 </button>
@@ -459,3 +524,4 @@ export function OutputPanel({
     </section>
   );
 }
+

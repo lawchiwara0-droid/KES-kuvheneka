@@ -4,9 +4,22 @@ export type SlotId = 'morning' | 'midday' | 'evening' | 'adverts';
 
 export type VerificationStatus = 'pass' | 'warning' | 'missing_info';
 
+export type ScamRiskScore = 'low_risk' | 'verify_source' | 'high_scam_alert';
+
+export type RefineAction = 'shorter' | 'scam_disclaimer' | 'shonglish';
+
 export type FlagSeverity = 'critical' | 'warning' | 'info';
 
 export type FactCategory = 'date' | 'figure' | 'name' | 'location' | 'contact' | 'other';
+
+export const DEVELOPER_CREDIT = 'Created by Lawson Chiwara' as const;
+
+export const AGENT_SLOT_LABELS: Record<SlotId, string> = {
+  morning: '07:30 Jobs & Opportunities',
+  midday: '12:30 Midday Bulletin',
+  evening: '18:30 Evening News',
+  adverts: '19:30 Sponsored Ad',
+};
 
 export interface CategoryOption {
   id: CategoryId;
@@ -45,6 +58,12 @@ export interface FactCheckItem {
 export interface VerificationResult {
   status: VerificationStatus;
   statusSummary: string;
+  scamRiskScore: ScamRiskScore;
+  scamRiskReason: string;
+  scamRedFlags: string[];
+  recommendedSlotId: SlotId;
+  recommendedSlotLabel: string;
+  recommendedSlotReason: string;
   isAdvert: boolean;
   detectedAsPromotional: boolean;
   promotionalReason: string;
@@ -55,6 +74,7 @@ export interface VerificationResult {
   requiredFieldsCheck: RequiredFieldCheck[];
   factCheckChecklist: FactCheckItem[];
   formattedPost: string;
+  engineMode?: 'gemini' | 'offline';
 }
 
 export interface WhapiSettings {
@@ -75,6 +95,7 @@ export const DEFAULT_CHANNEL_ID = '120363414159718273@newsletter';
 export const STORAGE_KEYS = {
   API_TOKEN: 'kuvheneka_whapi_api_token',
   CHANNEL_ID: 'kuvheneka_whapi_channel_id',
+  DRAFT_CACHE: 'kuvheneka_offline_draft_cache',
 } as const;
 
 export const CATEGORIES: CategoryOption[] = [

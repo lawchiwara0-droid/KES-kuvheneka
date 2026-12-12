@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Bot,
   Clock,
   CloudSunRain,
   Loader2,
   RotateCcw,
-  ShieldCheck,
+  WifiOff,
   Wand2,
 } from 'lucide-react';
 import {
@@ -43,6 +44,8 @@ interface InputPanelProps {
   weatherNotice: WeatherFetchNotice | null;
   weatherError: string | null;
   onGenerate: () => void;
+  onRunOfflineCheck: () => void;
+  isOffline: boolean;
   onReset: () => void;
   onLoadSample: (sample: SampleBrief) => void;
   isLoading: boolean;
@@ -67,6 +70,8 @@ export function InputPanel({
   weatherNotice,
   weatherError,
   onGenerate,
+  onRunOfflineCheck,
+  isOffline,
   onReset,
   onLoadSample,
   isLoading,
@@ -103,7 +108,7 @@ export function InputPanel({
             Input &amp; Gatekeeper
           </h2>
           <p className="mt-0.5 text-[13px] text-[#97A6BC]">
-            Paste raw notes, verify provenance, and assign a daily broadcast slot.
+            Paste raw notes, run the Zimbabwe scam &amp; provenance agent, and assign a CAT slot.
           </p>
         </div>
 
@@ -269,7 +274,7 @@ export function InputPanel({
 
           {isPaid && selectedSlotId !== 'adverts' && (
             <p className="mt-2.5 text-xs text-amber-300">
-              Paid toggle is on — generating will route this post to 19:30 Scheduled advertisements.
+              Paid toggle is on — running the agent will route this post to 19:30 Scheduled advertisements.
             </p>
           )}
         </div>
@@ -365,7 +370,7 @@ export function InputPanel({
                 <button
                   type="button"
                   onClick={onFetchWeather}
-                  disabled={isFetchingWeather || isLoading}
+                  disabled={isFetchingWeather || isLoading || isOffline}
                   className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-100 transition-colors duration-150 hover:border-sky-300/70 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap shrink-0"
                 >
                   {isFetchingWeather ? (
@@ -428,7 +433,7 @@ export function InputPanel({
                 <button
                   type="button"
                   onClick={onFetchWeather}
-                  disabled={isFetchingWeather || isLoading}
+                  disabled={isFetchingWeather || isLoading || isOffline}
                   className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#2B3E5A] bg-[#0D1727] px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:border-sky-400/50 hover:text-sky-100 disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {isFetchingWeather ? (
@@ -476,14 +481,36 @@ export function InputPanel({
           )}
         </div>
 
-        {/* 5. Validation Error + Primary CTA */}
-        <div className="px-5 py-5 sm:px-7">
+        {/* 5. Validation Error, Offline Resilience + Primary CTA */}
+        <div className="px-5 py-5 sm:px-7 space-y-3">
           {validationError && (
             <div
               role="alert"
-              className="mb-4 rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"
+              className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"
             >
               {validationError}
+            </div>
+          )}
+
+          {isOffline && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-950/35 px-4 py-3 text-xs text-amber-100"
+            >
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>
+                  You appear offline. Run the local rule-based Zimbabwe scam &amp; WhatsApp formatter while signal recovers.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onRunOfflineCheck}
+                disabled={isLoading}
+                className="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-bold text-[#0B1220] hover:bg-amber-400 whitespace-nowrap shrink-0"
+              >
+                Run Offline Check
+              </button>
             </div>
           )}
 
@@ -496,12 +523,12 @@ export function InputPanel({
             {isLoading ? (
               <>
                 <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
-                <span>Auditing &amp; Formatting Post…</span>
+                <span>Running Editorial Agent…</span>
               </>
             ) : (
               <>
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                <span>Filter, Verify &amp; Generate Post</span>
+                <Bot className="h-5 w-5" aria-hidden="true" />
+                <span>Run Editorial Agent</span>
               </>
             )}
           </button>
@@ -510,3 +537,4 @@ export function InputPanel({
     </section>
   );
 }
+

@@ -180,13 +180,21 @@ export function SettingsModal({
             </p>
           </div>
 
-          {/* Security Note */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-[#223149] bg-[#0D1626] px-3.5 py-3 text-xs leading-relaxed text-[#94A4BA]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <span>
-              Credentials are stored only in this browser&apos;s <span className="font-mono text-[#CBD5E1]">localStorage</span> and are never hardcoded into the app. When publishing, requests go directly to{' '}
-              <span className="font-mono text-[#CBD5E1]">gate.whapi.cloud/messages/text</span>.
-            </span>
+          {/* Security & AI Agent Note */}
+          <div className="space-y-2 rounded-lg border border-[#223149] bg-[#0D1626] px-3.5 py-3 text-xs leading-relaxed text-[#94A4BA]">
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              <span>
+                Whapi credentials are saved only in this browser&apos;s{' '}
+                <span className="font-mono text-[#CBD5E1]">localStorage</span> and never hardcoded. Requests go directly to{' '}
+                <span className="font-mono text-[#CBD5E1]">gate.whapi.cloud/messages/text</span>.
+              </span>
+            </div>
+            <p className="border-t border-[#1D2B42] pt-2 text-[11.5px] text-[#8395AE]">
+              The Gemini Flash Editorial Agent runs via a server-side proxy using{' '}
+              <span className="font-mono text-[#CBD5E1]">GEMINI_API_KEY</span> from{' '}
+              <strong className="font-semibold text-[#CBD5E1]">Settings &gt; Secrets</strong>—keeping keys out of client code and public repositories, with offline rule-based checks when disconnected.
+            </p>
           </div>
 
           {formError && (

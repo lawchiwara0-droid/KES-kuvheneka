@@ -3,13 +3,24 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  Clock,
   Info,
+  ShieldAlert,
+  ShieldCheck,
   X,
 } from 'lucide-react';
-import type { FactCategory, VerificationResult, VerificationStatus } from '../types/editorial';
+import type {
+  FactCategory,
+  ScamRiskScore,
+  SlotId,
+  VerificationResult,
+  VerificationStatus,
+} from '../types/editorial';
 
 interface VerificationCardProps {
   result: VerificationResult;
+  currentSlotId: SlotId;
+  onApplyRecommendedSlot: (slotId: SlotId) => void;
   checkedFacts: Record<number, boolean>;
   onToggleFact: (index: number) => void;
   onToggleAllFacts: () => void;
@@ -52,6 +63,35 @@ const STATUS_STYLE: Record<
   },
 };
 
+const SCAM_RISK_STYLE: Record<
+  ScamRiskScore,
+  {
+    label: string;
+    textClass: string;
+    icon: typeof ShieldCheck;
+    iconColor: string;
+  }
+> = {
+  low_risk: {
+    label: 'Low Risk',
+    textClass: 'text-emerald-300',
+    icon: ShieldCheck,
+    iconColor: 'text-emerald-400',
+  },
+  verify_source: {
+    label: 'Verify Source',
+    textClass: 'text-amber-300',
+    icon: AlertTriangle,
+    iconColor: 'text-amber-400',
+  },
+  high_scam_alert: {
+    label: 'High Scam Alert',
+    textClass: 'text-rose-300',
+    icon: ShieldAlert,
+    iconColor: 'text-rose-400',
+  },
+};
+
 const FACT_CATEGORY_LABEL: Record<FactCategory, string> = {
   date: 'Date',
   figure: 'Figure',
@@ -63,12 +103,16 @@ const FACT_CATEGORY_LABEL: Record<FactCategory, string> = {
 
 export function VerificationCard({
   result,
+  currentSlotId,
+  onApplyRecommendedSlot,
   checkedFacts,
   onToggleFact,
   onToggleAllFacts,
 }: VerificationCardProps) {
   const theme = STATUS_STYLE[result.status];
   const StatusIcon = theme.icon;
+  const riskTheme = SCAM_RISK_STYLE[result.scamRiskScore] ?? SCAM_RISK_STYLE.verify_source;
+  const RiskIcon = riskTheme.icon;
 
   const missingCount = result.requiredFieldsCheck.filter((r) => !r.present).length;
   const totalFacts = result.factCheckChecklist.length;
@@ -77,6 +121,7 @@ export function VerificationCard({
     0,
   );
   const allFactsChecked = totalFacts > 0 && checkedCount === totalFacts;
+  const canApplySlot = result.recommendedSlotId && result.recommendedSlotId !== currentSlotId;
 
   return (
     <div
@@ -95,6 +140,14 @@ export function VerificationCard({
             <span className={`text-sm font-bold tracking-tight ${theme.headerText}`}>
               Verification: {theme.label}
             </span>
+            {result.engineMode === 'offline' && (
+              <>
+                <span aria-hidden="true" className="text-xs text-[#64748B]">
+                  ·
+                </span>
+                <span className="text-xs font-mono text-amber-300">Offline Rule Check</span>
+              </>
+            )}
             {result.requiredFieldsCheck.length > 0 && (
               <>
                 <span aria-hidden="true" className="text-xs text-[#64748B]">
@@ -111,6 +164,65 @@ export function VerificationCard({
           <p className="mt-1 text-[13px] leading-relaxed text-[#E2E8F0]">
             {result.statusSummary}
           </p>
+        </div>
+      </div>
+
+      {/* Provenance & Scam Risk Score + Recommended CAT Broadcast Slot */}
+      <div className={`border-t ${theme.divider} grid grid-cols-1 gap-4 px-4 py-3.5 sm:grid-cols-2 sm:px-5`}>
+        {/* Provenance & Scam Risk Score */}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <RiskIcon className={`h-4 w-4 shrink-0 ${riskTheme.iconColor}`} aria-hidden="true" />
+            <span className="text-xs font-semibold text-[#B9C6D9]">
+              Provenance &amp; Scam Risk:
+            </span>
+            <span className={`text-xs font-bold ${riskTheme.textClass}`}>
+              {riskTheme.label}
+            </span>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-[#CBD5E1]">
+            {result.scamRiskReason}
+          </p>
+          {result.scamRedFlags.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {result.scamRedFlags.map((flag, idx) => (
+                <li
+                  key={`${flag.slice(0, 20)}-${idx}`}
+                  className="flex items-start gap-1.5 text-xs leading-snug text-rose-200"
+                >
+                  <span aria-hidden="true" className="mt-0.5 text-rose-400">
+                    •
+                  </span>
+                  <span>{flag}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Recommended CAT Broadcast Slot */}
+        <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <span className="text-xs font-semibold text-[#B9C6D9]">
+              Recommended CAT Slot:
+            </span>
+          </div>
+          <p className="mt-1 text-xs font-bold text-amber-200 font-mono tabular-nums">
+            {result.recommendedSlotLabel}
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
+            {result.recommendedSlotReason}
+          </p>
+          {canApplySlot && (
+            <button
+              type="button"
+              onClick={() => onApplyRecommendedSlot(result.recommendedSlotId)}
+              className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap"
+            >
+              Switch slot to {result.recommendedSlotLabel}
+            </button>
+          )}
         </div>
       </div>
 
