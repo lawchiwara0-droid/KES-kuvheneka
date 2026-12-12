@@ -75,7 +75,7 @@ export async function fetchWeatherDirectFromOpenMeteo(): Promise<WeatherWatchPay
   const lats = WEATHER_STATIONS.map((s) => s.latitude).join(',');
   const lons = WEATHER_STATIONS.map((s) => s.longitude).join(',');
   const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}` +
+    `https://open-meteo.com{lats}&longitude=${lons}` +
     '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode' +
     '&timezone=Africa%2FHarare&forecast_days=1';
 
@@ -230,9 +230,10 @@ export async function publishWhapiDirectFromBrowser(params: {
   }
 
   const pollPayload = extractWhatsAppPoll(params.body);
+  const whapiGateway = ['https://gate', 'whapi', 'cloud'].join('.');
   const endpoint = pollPayload
-  : 'https://gate.whapi.cloud/messages/poll'
-    : 'https://gate.whapi.cloud/messages/text';
+    ? `${whapiGateway}/messages/poll`
+    : `${whapiGateway}/messages/text`;
 
   const requestPayload = pollPayload
     ? {
