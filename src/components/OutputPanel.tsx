@@ -1,0 +1,461 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Eye,
+  Megaphone,
+  PencilLine,
+  RotateCcw,
+  Send,
+  XCircle,
+} from 'lucide-react';
+import {
+  getSlotById,
+  type PublishOutcome,
+  type VerificationResult,
+} from '../types/editorial';
+import { renderWhatsAppBody } from '../utils/whatsappFormat';
+import { VerificationCard } from './VerificationCard';
+
+interface OutputPanelProps {
+  result: VerificationResult | null;
+  editedPost: string;
+  onEditedPostChange: (value: string) => void;
+  onRevertEdits: () => void;
+  checkedFacts: Record<number, boolean>;
+  onToggleFact: (index: number) => void;
+  onToggleAllFacts: () => void;
+  isLoading: boolean;
+  apiError: string | null;
+  onCopy: () => void;
+  copiedRecently: boolean;
+  onRequestPublish: () => void;
+  publishOutcome: PublishOutcome | null;
+  onDismissPublishOutcome: () => void;
+  isConnected: boolean;
+  onOpenSettings: () => void;
+}
+
+export function OutputPanel({
+  result,
+  editedPost,
+  onEditedPostChange,
+  onRevertEdits,
+  checkedFacts,
+  onToggleFact,
+  onToggleAllFacts,
+  isLoading,
+  apiError,
+  onCopy,
+  copiedRecently,
+  onRequestPublish,
+  publishOutcome,
+  onDismissPublishOutcome,
+  isConnected,
+  onOpenSettings,
+}: OutputPanelProps) {
+  const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
+
+  const finalSlot = result ? getSlotById(result.finalSlotId) : null;
+  const originalSlot = result ? getSlotById(result.originalSlotId) : null;
+  const isEdited = Boolean(result && editedPost !== result.formattedPost);
+
+  return (
+    <section
+      aria-labelledby="verified-output-heading"
+      className="flex flex-col rounded-xl border border-[#223149] bg-[#121C2E]"
+    >
+      {/* Panel Masthead */}
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#223149] px-5 py-4 sm:px-7 sm:py-5">
+        <div>
+          <h2
+            id="verified-output-heading"
+            className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#F4F1EA]"
+          >
+            Verified WhatsApp Output &amp; Publisher
+          </h2>
+          <p className="mt-0.5 text-[13px] text-[#97A6BC]">
+            Review audit checks, polish the formatted message, then copy or publish live.
+          </p>
+        </div>
+
+        {finalSlot && !isLoading && (
+          <div className="text-xs text-[#A7B6CB] font-mono tabular-nums whitespace-nowrap">
+            <span>{finalSlot.time}</span>
+            <span aria-hidden="true" className="mx-1.5 text-[#475569]">
+              ·
+            </span>
+            <span className="font-sans font-medium text-[#E2E8F0]">
+              {finalSlot.emoji} {finalSlot.shortLabel}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Main Content Area */}
+      <div className="flex flex-1 flex-col gap-5 px-5 py-5 sm:px-7 sm:py-6">
+        {/* Publish Outcome Banner */}
+        {publishOutcome && (
+          <div
+            role={publishOutcome.type === 'error' ? 'alert' : 'status'}
+            className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3.5 ${
+              publishOutcome.type === 'success'
+                ? 'border-emerald-500/45 bg-emerald-950/45 text-emerald-100'
+                : 'border-rose-500/45 bg-rose-950/45 text-rose-100'
+            }`}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              {publishOutcome.type === 'success' ? (
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
+                  aria-hidden="true"
+                />
+              ) : (
+                <XCircle
+                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold">
+                  {publishOutcome.type === 'success'
+                    ? 'Published live to Kuvheneka!'
+                    : 'Publishing failed'}
+                </p>
+                <p className="mt-0.5 text-[13px] leading-relaxed break-words opacity-90">
+                  {publishOutcome.message}
+                </p>
+                {publishOutcome.type === 'success' && publishOutcome.messageId && (
+                  <p className="mt-1 font-mono text-[11px] text-emerald-300/80 break-all">
+                    Message ID: {publishOutcome.messageId}
+                  </p>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onDismissPublishOutcome}
+              className="shrink-0 rounded px-2 py-1 text-xs font-medium opacity-75 transition-opacity hover:opacity-100"
+              aria-label="Dismiss status message"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Gemini API Error */}
+        {apiError && !isLoading && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/35 px-4 py-3.5 text-sm text-rose-100"
+          >
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold">Editorial verification failed</p>
+              <p className="mt-0.5 text-[13px] text-rose-200/90 break-words">{apiError}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Loading Skeleton State */}
+        {isLoading && (
+          <div className="flex flex-1 flex-col gap-5" aria-busy="true" aria-live="polite">
+            <div className="rounded-xl border border-[#24354F] bg-[#0D1626] p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="h-5 w-5 rounded-full bg-amber-500/25 animate-pulse" />
+                <div className="h-4 w-48 rounded bg-[#1F304A] animate-pulse" />
+              </div>
+              <div className="h-3.5 w-5/6 rounded bg-[#19283F] animate-pulse" />
+              <div className="pt-2 grid grid-cols-2 gap-3">
+                <div className="h-9 rounded bg-[#162338] animate-pulse" />
+                <div className="h-9 rounded bg-[#162338] animate-pulse" />
+                <div className="h-9 rounded bg-[#162338] animate-pulse" />
+                <div className="h-9 rounded bg-[#162338] animate-pulse" />
+              </div>
+            </div>
+
+            <div className="flex-1 rounded-xl border border-[#24354F] bg-[#0D1626] p-5 space-y-3 min-h-[260px]">
+              <div className="h-4 w-56 rounded bg-[#1F304A] animate-pulse" />
+              <div className="h-3.5 w-full rounded bg-[#17243A] animate-pulse" />
+              <div className="h-3.5 w-11/12 rounded bg-[#17243A] animate-pulse" />
+              <div className="h-3.5 w-3/4 rounded bg-[#17243A] animate-pulse" />
+              <div className="pt-3 space-y-2">
+                <div className="h-3.5 w-4/5 rounded bg-[#17243A] animate-pulse" />
+                <div className="h-3.5 w-2/3 rounded bg-[#17243A] animate-pulse" />
+              </div>
+              <div className="pt-4 h-3 w-44 rounded bg-amber-500/15 animate-pulse" />
+            </div>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!isLoading && !result && (
+          <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#2A3B57] bg-[#0D1625]/70 px-6 py-12 text-center sm:px-10">
+            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-amber-400/30 bg-amber-500/10">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="13" r="4" fill="#F59E0B" />
+                <path
+                  d="M12 3v3M5.6 7.6l2.1 2.1M18.4 7.6l-2.1 2.1M3 14h3M18 14h3M7 20h10"
+                  stroke="#FCD34D"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <h3 className="font-serif text-xl font-medium text-[#F4F1EA]">
+              Ready for your next dispatch
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#94A4BA]">
+              Paste a draft on the left and select{' '}
+              <span className="font-medium text-[#E2E8F0]">
+                Filter, Verify &amp; Generate Post
+              </span>
+              . Every submission passes through three checks before publishing.
+            </p>
+
+            <ol className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-4 border-t border-[#1F2E46] pt-6 text-left sm:grid-cols-3">
+              <li>
+                <span className="font-mono text-xs text-amber-400 tabular-nums">01.</span>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Advert Routing</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                  Promos automatically shift to 19:30 with *ADVERT* prepended.
+                </p>
+              </li>
+              <li>
+                <span className="font-mono text-xs text-amber-400 tabular-nums">02.</span>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Fact Audit</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                  Missing job or business fields, rumors, and claims are flagged.
+                </p>
+              </li>
+              <li>
+                <span className="font-mono text-xs text-amber-400 tabular-nums">03.</span>
+                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">WhatsApp Polish</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                  Native bold, bullets, source line, and Kuvheneka footer added.
+                </p>
+              </li>
+            </ol>
+          </div>
+        )}
+
+        {/* Populated Audit & Output State */}
+        {!isLoading && result && (
+          <>
+            {/* Advert Routing Warning Banner */}
+            {result.reroutedFromNewsSlot && originalSlot && (
+              <div
+                role="alert"
+                className="flex items-start gap-3 rounded-xl border border-amber-400/50 bg-amber-500/12 px-4 py-3.5 text-amber-100"
+              >
+                <Megaphone
+                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-300"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 text-[13px] leading-relaxed">
+                  <p className="font-bold text-amber-200">
+                    Advert Routing Applied — Moved from {originalSlot.time} to 19:30
+                  </p>
+                  <p className="mt-0.5 text-amber-100/90">
+                    You selected{' '}
+                    <span className="font-medium">
+                      {originalSlot.time} {originalSlot.label}
+                    </span>
+                    , but this submission was classified as promotional. It has been
+                    re-routed to{' '}
+                    <span className="font-semibold">
+                      19:30 — 📢 Scheduled advertisements
+                    </span>{' '}
+                    with <span className="font-mono text-amber-200">*ADVERT*</span>{' '}
+                    prepended.
+                    {result.promotionalReason ? ` Reason: ${result.promotionalReason}` : ''}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!result.reroutedFromNewsSlot && result.isAdvert && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/8 px-4 py-2.5 text-xs text-amber-200">
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>
+                  Scheduled as an advert for <strong className="font-semibold">19:30</strong> with{' '}
+                  <span className="font-mono">*ADVERT*</span> prepended.
+                  {result.promotionalReason ? ` (${result.promotionalReason})` : ''}
+                </span>
+              </div>
+            )}
+
+            {/* Verification Audit Card */}
+            <VerificationCard
+              result={result}
+              checkedFacts={checkedFacts}
+              onToggleFact={onToggleFact}
+              onToggleAllFacts={onToggleAllFacts}
+            />
+
+            {/* Draft Toolbar */}
+            <div className="flex flex-col flex-1">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div
+                  role="tablist"
+                  aria-label="WhatsApp post view mode"
+                  className="inline-flex items-center rounded-lg border border-[#24354F] bg-[#0C1422] p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'edit'}
+                    onClick={() => setViewMode('edit')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      viewMode === 'edit'
+                        ? 'bg-[#1D2D46] text-[#F4F1EA]'
+                        : 'text-[#8E9EB5] hover:text-[#F4F1EA]'
+                    }`}
+                  >
+                    <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Edit Draft</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'preview'}
+                    onClick={() => setViewMode('preview')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      viewMode === 'preview'
+                        ? 'bg-[#1D2D46] text-[#F4F1EA]'
+                        : 'text-[#8E9EB5] hover:text-[#F4F1EA]'
+                    }`}
+                  >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>WhatsApp Preview</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2.5 text-xs text-[#8D9DB4] font-mono tabular-nums">
+                  {isEdited && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={onRevertEdits}
+                        className="inline-flex items-center gap-1 font-sans font-medium text-amber-300 hover:text-amber-200 whitespace-nowrap"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        <span>Reset edits</span>
+                      </button>
+                      <span aria-hidden="true" className="text-[#3C4F6B]">
+                        ·
+                      </span>
+                    </>
+                  )}
+                  <span>{editedPost.length.toLocaleString()} chars</span>
+                </div>
+              </div>
+
+              {viewMode === 'edit' ? (
+                <div className="flex-1 flex flex-col">
+                  <label htmlFor="generated-post-editor" className="sr-only">
+                    Editable WhatsApp post draft
+                  </label>
+                  <textarea
+                    id="generated-post-editor"
+                    value={editedPost}
+                    onChange={(e) => onEditedPostChange(e.target.value)}
+                    rows={14}
+                    className="min-h-[300px] w-full flex-1 resize-y rounded-xl border border-[#253650] bg-[#0C1422] px-4 py-4 font-sans text-[14.5px] leading-[1.6] text-[#F4F1EA] transition-colors hover:border-[#334A6C] focus:border-amber-400 focus:outline-none"
+                  />
+                  <p className="mt-1.5 text-xs text-[#7E8FA8]">
+                    Editable — make final phrasing tweaks before copying or publishing. Supports WhatsApp{' '}
+                    <span className="font-mono text-[#B7C4D7]">*bold*</span> and{' '}
+                    <span className="font-mono text-[#B7C4D7]">_italic_</span>.
+                  </p>
+                </div>
+              ) : (
+                <div className="whatsapp-wallpaper min-h-[300px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
+                  {/* Channel Header Strip */}
+                  <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/40 text-xs font-serif font-bold text-amber-300 shrink-0">
+                      K
+                    </div>
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-sm font-semibold text-[#F1F5F9]">Kuvheneka</p>
+                      <p className="text-[11px] text-[#94A3B8]">
+                        WhatsApp Channel · {finalSlot ? `${finalSlot.time} CAT` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Message Bubble */}
+                  <div className="max-w-[92%] rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[14px] text-[#E9EDEF] shadow-md shadow-black/25">
+                    {renderWhatsAppBody(editedPost)}
+                    <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#8696A0] font-mono tabular-nums">
+                      <span>{finalSlot?.time ?? '12:30'}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="border-t border-[#1E2C42] pt-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={onCopy}
+                  disabled={!editedPost.trim()}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#304564] bg-[#162338] px-4 py-2.5 text-sm font-semibold text-[#F4F1EA] transition-colors duration-150 hover:border-[#445F87] hover:bg-[#1C2C46] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                >
+                  {copiedRecently ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                      <span className="text-emerald-300">Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                      <span>Copy for WhatsApp</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onRequestPublish}
+                  disabled={!editedPost.trim()}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-[#051B11] transition-colors duration-150 hover:bg-emerald-400 active:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                >
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <span>Publish Directly to Kuvheneka</span>
+                </button>
+              </div>
+
+              {!isConnected && (
+                <p className="mt-2.5 text-center text-xs text-amber-300/90 sm:text-right">
+                  Whapi.Cloud not connected yet —{' '}
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="font-semibold underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200"
+                  >
+                    configure Channel Settings
+                  </button>{' '}
+                  to enable direct publishing.
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,73 @@
+import { CheckCircle2, AlertCircle, Settings2 } from 'lucide-react';
+
+interface HeaderProps {
+  isConnected: boolean;
+  onOpenSettings: () => void;
+}
+
+export function Header({ isConnected, onOpenSettings }: HeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-[#1E2D45] bg-[#0B1220]/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+        {/* Brand Zone: single-line mark + editorial display title */}
+        <div className="flex items-center gap-3 min-w-0">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 32 32"
+            fill="none"
+            aria-hidden="true"
+            className="shrink-0"
+          >
+            <rect width="32" height="32" rx="7" fill="#142034" stroke="#2B3E5C" strokeWidth="1" />
+            <circle cx="16" cy="17.5" r="5" fill="#F59E0B" />
+            <path
+              d="M16 5.5V9.5M7.5 11.5L10.3 13.7M24.5 11.5L21.7 13.7M6 19H9M23 19H26"
+              stroke="#FCD34D"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+            <path
+              d="M9.5 25H22.5"
+              stroke="#94A3B8"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </svg>
+          <h1 className="font-serif text-lg sm:text-[1.35rem] font-semibold tracking-[-0.015em] text-[#F4F1EA] truncate whitespace-nowrap">
+            Kuvheneka Editorial Studio
+          </h1>
+        </div>
+
+        {/* Right Zone: Channel Settings button with live status badge */}
+        <div className="flex items-center shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="group inline-flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#263854] bg-[#121D30] px-3.5 py-2 text-sm font-medium text-[#F4F1EA] transition-colors duration-150 hover:border-amber-400/50 hover:bg-[#17253C] whitespace-nowrap shrink-0"
+            aria-label={`Channel Settings (${isConnected ? 'Connected' : 'Not Connected'})`}
+          >
+            <Settings2 className="h-4 w-4 text-amber-400 transition-transform duration-150 group-hover:rotate-12" />
+            <span className="hidden sm:inline">Channel Settings</span>
+            <span className="sm:hidden">Settings</span>
+            <span
+              className="h-4 w-px bg-[#263854]"
+              aria-hidden="true"
+            />
+            {isConnected ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span>Connected</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 whitespace-nowrap">
+                <AlertCircle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <span>Not Connected</span>
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

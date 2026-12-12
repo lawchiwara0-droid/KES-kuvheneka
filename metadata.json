@@ -1,0 +1,6 @@
+{
+  "name": "Kuvheneka Editorial Studio",
+  "description": "Filter, verify, format, and directly publish posts to the Kuvheneka WhatsApp Channel — shining a light on jobs, news & opportunities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
