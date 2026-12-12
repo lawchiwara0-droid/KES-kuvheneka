@@ -128,6 +128,68 @@ export async function fetchWeatherDirectFromOpenMeteo(): Promise<WeatherWatchPay
   };
 }
 
+interface ParsedPollPayload {
+  title: string;
+  options: string[];
+  count: 0 | 1;
+}
+
+function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
+  const cleanedBody = draftText
+    .replace(/\r\n/g, '\n')
+    .replace(/\n*[━─—-]{5,}[\s\S]*$/i, '')
+    .replace(/\n*📌\s*\*?Source:?\*?.*$/gim, '')
+    .trim();
+
+  const lines = cleanedBody
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const optionLines: string[] = [];
+  const candidateQuestions: string[] = [];
+
+  for (const line of lines) {
+    const optMatch = line.match(/^(?:[•\-*]?\s*)?(?:\d+[.)]\s*|[•\-]\s+)(.+)$/);
+    if (optMatch && optionLines.length < 12) {
+      const optText = optMatch[1].replace(/^\*+|\*+$/g, '').trim();
+      if (optText) {
+        optionLines.push(optText.slice(0, 100));
+      }
+    } else if (optionLines.length === 0) {
+      const cleanLine = line.replace(/^\*+|\*+$/g, '').trim();
+      const isSlotHeader = /^(?:🌅|☀️|🌆|📢)?\s*(?:MORNING BRIEF|MIDDAY BULLETIN|EVENING NEWS|SCHEDULED ADVERTISEMENT|USEFUL GUIDE|COMMUNITY NOTICE|POLL)\s*:?$/i.test(
+        cleanLine,
+      );
+      if (!isSlotHeader && cleanLine.length > 4) {
+        candidateQuestions.push(cleanLine);
+      }
+    }
+  }
+
+  const questionLine =
+    candidateQuestions.find((q) => q.includes('?')) ||
+    candidateQuestions[candidateQuestions.length - 1] ||
+    '';
+
+  const looksLikePoll =
+    optionLines.length >= 2 &&
+    optionLines.length <= 12 &&
+    (questionLine.includes('?') || /\bpoll\b/i.test(draftText));
+
+  if (!looksLikePoll || !questionLine) {
+    return null;
+  }
+
+  const isMultipleChoice = /\(\s*multiple\s*choice\s*\)|\[MULTI\]/i.test(draftText);
+
+  return {
+    title: questionLine.slice(0, 255),
+    options: optionLines,
+    count: isMultipleChoice ? 0 : 1,
+  };
+}
+
 export async function publishWhapiDirectFromBrowser(params: {
   token: string;
   to: string;
@@ -167,17 +229,31 @@ export async function publishWhapiDirectFromBrowser(params: {
     };
   }
 
-  const upstream = await fetch('https://gate.whapi.cloud/messages/text', {
+  const pollPayload = extractWhatsAppPoll(params.body);
+  const endpoint = pollPayload
+    ? 'https://whapi.cloud'
+    : 'https://gate.whapi.cloud/messages/text';
+
+  const requestPayload = pollPayload
+    ? {
+        to: params.to.trim(),
+        title: pollPayload.title,
+        options: pollPayload.options,
+        count: pollPayload.count,
+      }
+    : {
+        to: params.to.trim(),
+        body: params.body.trim(),
+      };
+
+  const upstream = await fetch(endpoint, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${params.token.trim()}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
-    body: JSON.stringify({
-      to: params.to.trim(),
-      body: params.body.trim(),
-    }),
+    body: JSON.stringify(requestPayload),
   });
 
   const raw = await upstream.text();
