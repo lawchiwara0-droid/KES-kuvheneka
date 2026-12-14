@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { Inbox, RefreshCw, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { Header } from './components/Header';
 import { InputPanel, type WeatherFetchNotice } from './components/InputPanel';
 import { OutputPanel } from './components/OutputPanel';
@@ -52,6 +52,20 @@ import {
   type WeatherWatchPayload,
 } from './utils/weatherWatch';
 
+interface ScoutQueueCandidate {
+  id: string;
+  category: 'weather' | 'jobs' | string;
+  sourceName: string;
+  sourceUrl: string;
+  retrievedAt: string;
+  rawSummary: string;
+  whatsappDraft?: string;
+  facebookDraft?: string;
+  verificationStatus?: string;
+  missingFields?: string[];
+  status?: string;
+}
+
 function cloneDefaultProfiles(): ChannelProfile[] {
   return DEFAULT_CHANNEL_PROFILES.map((p) => ({
     ...p,
@@ -75,7 +89,6 @@ function loadStoredProfiles(): ChannelProfile[] {
       }
     }
 
-    // Migrate legacy single-channel Whapi credentials into default Profile 1 (Kuvheneka)
     const defaults = cloneDefaultProfiles();
     const legacyToken = window.localStorage.getItem(STORAGE_KEYS.API_TOKEN) ?? '';
     const legacyChannel = window.localStorage.getItem(STORAGE_KEYS.CHANNEL_ID) ?? '';
@@ -138,7 +151,6 @@ function loadStoredGeminiApiKey(): string {
 }
 
 export default function App() {
-  // Independent Multi-Channel Profiles persisted in localStorage
   const [profiles, setProfiles] = useState<ChannelProfile[]>(() => loadStoredProfiles());
   const [activeProfileId, setActiveProfileId] = useState<string>(() =>
     loadActiveProfileId(loadStoredProfiles()),
@@ -173,6 +185,19 @@ export default function App() {
   );
   const [autoSlotNote, setAutoSlotNote] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  // Hybrid Background Scout Inbox State
+  const [scoutItems, setScoutItems] = useState<ScoutQueueCandidate[]>([]);
+  const [isScoutLoading, setIsScoutLoading] = useState(false);
+  const [isScoutExpanded, setIsScoutExpanded] = useState(false);
+  const [dismissedScoutIds, setDismissedScoutIds] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('kuvheneka_dismissed_scout_ids');
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // 07:30 Weather Watch fetcher state
   const [isFetchingWeather, setIsFetchingWeather] = useState(false);
@@ -235,7 +260,60 @@ export default function App() {
     [],
   );
 
-  // Sync non-secret channel metadata to server allowlist
+  const fetchScoutQueue = useCallback(async (notifyOnSuccess = false) => {
+    setIsScoutLoading(true);
+    try {
+      const base = import.meta.env.BASE_URL || './';
+      const url = `${base.replace(/\/?$/, '/')}data/editorial-queue.json?t=${Date.now()}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const payload = (await res.json()) as { items?: ScoutQueueCandidate[] };
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      setScoutItems(items);
+      if (notifyOnSuccess) {
+        showToast(`Synced ${items.length} scouted items from Editorial Worker.`, 'info');
+      }
+    } catch {
+      // Offline or queue not yet populated
+    } finally {
+      setIsScoutLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    fetchScoutQueue(false);
+  }, [fetchScoutQueue]);
+
+  const visibleScoutItems = useMemo(
+    () => scoutItems.filter((item) => !dismissedScoutIds.includes(item.id)),
+    [scoutItems, dismissedScoutIds],
+  );
+
+  const handleLoadScoutCandidate = (item: ScoutQueueCandidate) => {
+    const isJob = item.category === 'jobs';
+    setPublicationType(isJob ? 'community_notice' : 'channel_bulletin');
+    setCategory(isJob ? 'jobs' : 'news');
+    setIsPaid(false);
+    setSource(`${item.sourceName} (${item.sourceUrl})`);
+    setRawContent(item.rawSummary);
+    setValidationError(null);
+    setApiError(null);
+    setPublishOutcome(null);
+    showToast(`Loaded "${item.sourceName}" into Raw Content — run Screening to verify.`, 'info');
+  };
+
+  const handleDismissScoutCandidate = (id: string) => {
+    setDismissedScoutIds((prev) => {
+      const next = [...prev, id];
+      try {
+        window.localStorage.setItem('kuvheneka_dismissed_scout_ids', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const syncProfilesToServer = useCallback(async (profileList: ChannelProfile[]) => {
     try {
       await fetch('/api/channels/sync', {
@@ -249,7 +327,7 @@ export default function App() {
         }),
       });
     } catch {
-      // Ignore transient offline sync failures; server also accepts authorizedProfiles per release request
+      // Ignore transient offline sync failures
     }
   }, []);
 
@@ -600,7 +678,6 @@ export default function App() {
           return;
         }
 
-        // No server endpoint and no local Gemini API key: fall back cleanly to built-in offline engine
         const offlineResult = runOfflineGatekeeper({
           rawContent,
           source,
@@ -940,7 +1017,6 @@ export default function App() {
         return;
       }
 
-      // Server-side validation (with static-host shared validation fallback) for web_github_export and editorial_queue releases
       let releaseApproved = false;
       let releaseTimestamp = new Date().toISOString();
       let releaseError: string | undefined;
@@ -1061,7 +1137,6 @@ export default function App() {
         return;
       }
 
-      // editorial_queue
       const queueItem: QueuedEditorialItem = {
         id: `${activeProfile.id}-${Date.now().toString(36)}`,
         channelId: activeProfile.id,
@@ -1166,10 +1241,100 @@ export default function App() {
                 </em>
               </span>
             </div>
-            <span className="font-mono text-[11px] text-[#8E9EB5] tabular-nums">
-              {activeProfile.slots.map((s) => s.time).join(' · ')} (CAT)
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsScoutExpanded((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
+              >
+                <Inbox className="h-3.5 w-3.5" />
+                Scout Inbox ({visibleScoutItems.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchScoutQueue(true)}
+                disabled={isScoutLoading}
+                className="inline-flex items-center gap-1 rounded-md border border-[#24354F] bg-[#0D1626] px-2 py-1 text-[11px] text-[#B5C2D6] hover:text-white disabled:opacity-50"
+                title="Sync latest items from Hybrid Scout Worker"
+              >
+                <RefreshCw className={`h-3 w-3 ${isScoutLoading ? 'animate-spin' : ''}`} />
+                Sync
+              </button>
+              <span className="font-mono text-[11px] text-[#8E9EB5] tabular-nums">
+                {activeProfile.slots.map((s) => s.time).join(' · ')} (CAT)
+              </span>
+            </div>
           </div>
+
+          {/* Hybrid Background Scout Inbox Drawer */}
+          {isScoutExpanded && (
+            <div className="rounded-lg border border-[#24354F] bg-[#0E1728] p-4 text-xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold text-amber-200">
+                    Hybrid Scout Worker Queue (06:45 · 11:45 · 17:45 CAT)
+                  </h2>
+                  <p className="text-[11px] text-[#8E9EB5]">
+                    Unpublished candidates discovered automatically. Load any item into Raw Content to verify and publish to WhatsApp & Facebook.
+                  </p>
+                </div>
+                <a
+                  href="https://facebook.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-200 hover:bg-sky-500/20"
+                >
+                  Open Kuvheneka Facebook Page
+                  <ArrowUpRight className="h-3 w-3" />
+                </a>
+              </div>
+
+              {visibleScoutItems.length === 0 ? (
+                <p className="rounded-md border border-[#1E2D45] bg-[#0B1220] px-3 py-2.5 text-[#8E9EB5]">
+                  No unreviewed scout candidates in the queue right now. Click Sync or run the GitHub Scout workflow to fetch fresh weather & Zimbabwe opportunities.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {visibleScoutItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#1E2D45] bg-[#0B1220] p-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-amber-300">
+                            {item.category}
+                          </span>
+                          <span className="font-semibold text-[#F4F1EA]">
+                            {item.sourceName}
+                          </span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-[11px] text-[#B5C2D6]">
+                          {item.rawSummary}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadScoutCandidate(item)}
+                          className="rounded-md bg-amber-500 px-3 py-1.5 text-[11px] font-semibold text-[#0B1220] hover:bg-amber-400"
+                        >
+                          Load into Editor
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDismissScoutCandidate(item.id)}
+                          className="rounded-md border border-[#24354F] px-2.5 py-1.5 text-[11px] text-[#8E9EB5] hover:text-white"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Two-Column Editorial Workspace */}
