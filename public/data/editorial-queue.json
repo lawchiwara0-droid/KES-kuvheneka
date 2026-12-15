@@ -1,4 +1,41 @@
 {
-  "updatedAt": "2026-12-14T21:27:28.068Z",
-  "items": []
+  "updatedAt": "2026-12-15T21:30:20Z",
+  "items": [
+    {
+      "id": "scout-2026-12-15-met",
+      "category": "weather",
+      "sourceName": "Met Services forecast, reported by Pindula News",
+      "sourceUrl": "https://news.pindula.co.zw/2026/12/12/thunderstorms-to-sweep-across-zimbabwe-from-sunday-to-wednesday/",
+      "retrievedAt": "2026-12-15T21:30:20Z",
+      "rawSummary": "The Meteorological Services Department forecast (issued 12 December) expects scattered thunderstorms from Sunday 13 to Wednesday 16 December 2026, with localised downpours, strong winds, hail and lightning in parts of the country. The report does not name Masvingo. Check for a newer bulletin before publishing.",
+      "status": "awaiting_human_approval"
+    },
+    {
+      "id": "scout-2026-12-15-beit",
+      "category": "jobs",
+      "sourceName": "The Beit Trust",
+      "sourceUrl": "https://beittrust.org.uk/beit-trust-scholarships/",
+      "retrievedAt": "2026-12-15T21:30:20Z",
+      "rawSummary": "Scholarship: Beit Trust Master's scholarships 2027/2028 for nationals or permanent residents of Zimbabwe, Zambia and Malawi, for study at partner universities in the UK and South Africa. Applications open 1 December 2026 and close 12 February 2027. Applicants must live in or intend to return to their country after studying.",
+      "status": "awaiting_human_approval"
+    },
+    {
+      "id": "scout-2026-12-15-ayft",
+      "category": "jobs",
+      "sourceName": "Action for Youth Foundation Trust, listed on ApplyNOW",
+      "sourceUrl": "https://applynow.co.zw/2026/12/15/action-for-youth-foundation/",
+      "retrievedAt": "2026-12-15T21:30:20Z",
+      "rawSummary": "VOLUNTARY (unpaid) roles: Action for Youth Foundation Trust lists programme coordinators, assistants, monitoring and digital health coordinators, and interns. Email application letter, CV and references to vacancies@actionforyouth-zim.org with the position as the subject. Closing date 4 January 2027. Confirm with the organisation before publishing.",
+      "status": "awaiting_human_approval"
+    },
+    {
+      "id": "scout-2026-12-15-corporate24",
+      "category": "jobs",
+      "sourceName": "Corporate 24 Hospital Group, listed on VacancyMail",
+      "sourceUrl": "https://vacancymail.co.zw/jobs/trainee-maintenance-officer-70579/",
+      "retrievedAt": "2026-12-15T21:30:20Z",
+      "rawSummary": "Job: Trainee Maintenance Officer, Corporate 24 Hospital Group, Bulawayo. Full time. Closing date 24 December 2026. Requirements and how to apply: check the advert before publishing.",
+      "status": "awaiting_human_approval"
+    }
+  ]
 }
