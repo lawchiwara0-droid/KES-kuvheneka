@@ -32,7 +32,7 @@ export interface WeatherWatchPayload {
   }>;
 }
 
-export const MSD_DEFAULT_SOURCE = 'Meteorological Services Department (MSD) Zimbabwe';
+export const WEATHER_DEFAULT_SOURCE = 'Open-Meteo forecast (open-meteo.com)';
 
 const SEVERE_RAIN_CODES = new Set([65, 67, 82]);
 const STORM_CODES = new Set([95, 96, 99]);
@@ -189,7 +189,7 @@ export function formatWeatherWatchBlock(payload: WeatherWatchPayload): {
     ...pairTowns(majorCities),
     '_Low–high °C. % = chance of rain, shown from 40%._',
     '',
-    '📌 *Source:* Meteorological Services Department (MSD) Zimbabwe / Kuvheneka Weather Desk',
+    '📌 *Source:* Open-Meteo forecast / Kuvheneka Weather Desk',
   ];
 
   let formattedDateLabel = payload.date;

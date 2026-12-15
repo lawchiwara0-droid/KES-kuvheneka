@@ -55,7 +55,7 @@ import {
   runBrowserGeminiScreening,
 } from './utils/browserGeminiFallback';
 import {
-  MSD_DEFAULT_SOURCE,
+  WEATHER_DEFAULT_SOURCE,
   formatWeatherWatchBlock,
   type WeatherWatchPayload,
 } from './utils/weatherWatch';
@@ -647,7 +647,7 @@ export default function App() {
 
       const shouldFillSource = !source.trim();
       if (shouldFillSource) {
-        setSource(MSD_DEFAULT_SOURCE);
+        setSource(WEATHER_DEFAULT_SOURCE);
       }
 
       setWeatherNotice({
