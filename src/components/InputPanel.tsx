@@ -472,7 +472,7 @@ export function InputPanel({
                 <div className="mt-2.5 space-y-1.5 border-t border-[#1F314B] pt-2.5 text-xs">
                   <p className="text-emerald-300 font-mono tabular-nums">
                     Appended 8-location forecast for {weatherNotice.dateLabel}
-                    {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with MSD Zimbabwe' : ''}.
+                    {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with Open-Meteo' : ''}.
                   </p>
                   {weatherNotice.severeNames.length > 0 && (
                     <p
@@ -533,7 +533,7 @@ export function InputPanel({
                 <div className="space-y-1 text-xs">
                   <p className="text-emerald-300 font-mono tabular-nums">
                     Appended 8-location forecast for {weatherNotice.dateLabel}
-                    {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with MSD Zimbabwe' : ''}.
+                    {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with Open-Meteo' : ''}.
                   </p>
                   {weatherNotice.severeNames.length > 0 && (
                     <p role="status" className="flex items-start gap-1.5 text-amber-200">

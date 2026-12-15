@@ -38,7 +38,7 @@ function getHarareTimestamp() {
 }
 
 async function fetchRoutineWeather() {
-  const endpoint = new URL('https://open-meteo.com');
+  const endpoint = new URL('https://api.open-meteo.com');
   endpoint.pathname = '/v1/forecast';
   endpoint.searchParams.set('latitude', '-20.34');
   endpoint.searchParams.set('longitude', '31.45');
@@ -63,12 +63,12 @@ async function fetchRoutineWeather() {
     category: 'weather',
     isRoutineWeather: !isSevere,
     isSevereWeather: isSevere,
-    sourceName: 'Open-Meteo Meteorological Feed (Zaka & Masvingo)',
+    sourceName: 'Open-Meteo Meteorological Feed (Zaka)',
     sourceUrl: 'https://open-meteo.com',
     retrievedAt: new Date().toISOString(),
-    rawSummary: `Zaka & Masvingo Forecast (${data.daily.time[0]}): Min ${minTemp}°C, Max ${maxTemp}°C, Expected rainfall ${rainMm}mm, Weather code ${code}.`,
+    rawSummary: `Zaka Forecast (${data.daily.time[0]}): Min ${minTemp}°C, Max ${maxTemp}°C, Expected rainfall ${rainMm}mm, Weather code ${code}.`,
     whatsappDraft: [
-      `🌦️ *KUVHENEKA WEATHER WATCH — ZAKA & MASVINGO*`,
+      `🌦️ *KUVHENEKA WEATHER WATCH — ZAKA*`,
       `📅 ${getHarareTimestamp()} CAT`,
       '',
       `• *High / Low:* ${maxTemp}°C / ${minTemp}°C`,
@@ -80,28 +80,36 @@ async function fetchRoutineWeather() {
       '_Shining a light on jobs, news & opportunities._ ✨',
     ].join('\n'),
     facebookDraft: [
-      `🌦️ KUVHENEKA WEATHER WATCH | ZAKA & MASVINGO (${data.daily.time[0]})`,
+      `🌦️ KUVHENEKA WEATHER WATCH | ZAKA (${data.daily.time[0]})`,
       '',
       `High: ${maxTemp}°C | Low: ${minTemp}°C | Expected Rainfall: ${rainMm} mm`,
       isSevere
         ? '⚠️ Advisory: Elevated rainfall or storm activity detected. Follow Civil Protection and local safety guidance.'
-        : 'Outlook: Routine conditions across Zaka and surrounding Masvingo communities.',
+        : 'Outlook: Routine conditions in Zaka.',
       '',
       'Source: Open-Meteo Meteorological Data',
-      '#Kuvheneka #ZimbabweWeather #Zaka #Masvingo',
+      '#Kuvheneka #ZimbabweWeather #Zaka',
     ].join('\n'),
   };
 }
 
 async function fetchReliefWebZimbabweOpportunities() {
-  const endpoint = new URL('https://reliefweb.int');
-  endpoint.pathname = '/v1/jobs';
-  endpoint.searchParams.set('appname', 'kuvheneka-editorial-studio');
+  const endpoint = new URL('https://api.reliefweb.int');
+  endpoint.pathname = '/v2/jobs';
+  const appname = process.env.RELIEFWEB_APPNAME;
+  if (!appname) {
+    console.warn('RELIEFWEB_APPNAME is not set, skipping ReliefWeb jobs.');
+    return [];
+  }
+  endpoint.searchParams.set('appname', appname);
+  for (const field of ['title', 'url', 'source.name', 'date.closing']) {
+    endpoint.searchParams.append('fields[include][]', field);
+  }
   endpoint.searchParams.set('profile', 'list');
   endpoint.searchParams.set('preset', 'latest');
   endpoint.searchParams.set('limit', '5');
   endpoint.searchParams.set('filter[field]', 'country.iso3');
-  endpoint.searchParams.set('filter[value]', 'ZWE');
+  endpoint.searchParams.set('filter[value]', 'zwe');
 
   const res = await fetch(endpoint.toString());
   if (!res.ok) {
@@ -138,7 +146,7 @@ async function screenAndDraftWithGemini(item) {
       verificationStatus: 'hold_human_review',
       missingFields: ['Salary'],
       whatsappDraft: [
-        `💼 *VERIFIED OPPORTUNITY ALERT*`,
+        `💼 *OPPORTUNITY ALERT (check before posting)*`,
         item.rawSummary,
         `🔗 *Original Source:* ${item.sourceUrl}`,
         `⚠️ _Note: Salary & full requirements — check original advert. Kuvheneka never charges application fees._`,
@@ -174,7 +182,7 @@ Item to screen:
 ${JSON.stringify(item)}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.6-flash',
       contents: prompt,
       config: { responseMimeType: 'application/json' },
     });
@@ -186,7 +194,7 @@ ${JSON.stringify(item)}`;
       verificationStatus: 'hold_human_review',
       missingFields: ['Salary'],
       whatsappDraft: [
-        `💼 *VERIFIED OPPORTUNITY ALERT*`,
+        `💼 *OPPORTUNITY ALERT (check before posting)*`,
         item.rawSummary,
         `🔗 *Original Source:* ${item.sourceUrl}`,
         `⚠️ _Note: Salary & full requirements — check original advert. Kuvheneka never charges application fees._`,
@@ -210,7 +218,7 @@ ${JSON.stringify(item)}`;
 
 async function postToWhatsApp(to, body) {
   if (!WHAPI_TOKEN || !to) return { skipped: true };
-  const endpoint = new URL('https://whapi.cloud');
+  const endpoint = new URL('https://gate.whapi.cloud');
   endpoint.pathname = '/messages/text';
 
   const res = await fetch(endpoint.toString(), {
@@ -221,13 +229,14 @@ async function postToWhatsApp(to, body) {
     },
     body: JSON.stringify({ to, body }),
   });
+  if (!res.ok) throw new Error(`Whapi returned HTTP ${res.status}`);
   return res.json();
 }
 
 async function postToFacebookPage(message, link) {
   if (!FB_PAGE_ACCESS_TOKEN || !FB_PAGE_ID) return { skipped: true };
-  const endpoint = new URL('https://facebook.com');
-  endpoint.pathname = `/v21.0/${FB_PAGE_ID}/feed`;
+  const endpoint = new URL('https://graph.facebook.com');
+  endpoint.pathname = `/v25.0/${FB_PAGE_ID}/feed`;
 
   const params = new URLSearchParams({
     message,
@@ -239,6 +248,7 @@ async function postToFacebookPage(message, link) {
     method: 'POST',
     body: params,
   });
+  if (!res.ok) throw new Error(`Facebook returned HTTP ${res.status}`);
   return res.json();
 }
 
@@ -247,8 +257,18 @@ async function main() {
   const audit = readJson(AUDIT_FILE, []);
   const existingIds = new Set(queue.items.map((i) => i.id));
 
-  const weather = await fetchRoutineWeather();
-  const opportunities = await fetchReliefWebZimbabweOpportunities();
+  const safely = async (label, task, fallback) => {
+    try {
+      return await task();
+    } catch (err) {
+      console.warn(`${label} failed: ${err.message}`);
+      return fallback;
+    }
+  };
+  audit.forEach((entry) => existingIds.add(entry.id));
+
+  const weather = await safely('Weather', fetchRoutineWeather, null);
+  const opportunities = await safely('ReliefWeb', fetchReliefWebZimbabweOpportunities, []);
   const candidates = [weather, ...opportunities].filter((c) => c && !existingIds.has(c.id));
 
   let newlyQueued = 0;
@@ -256,8 +276,9 @@ async function main() {
 
   for (const item of candidates) {
     if (item.isRoutineWeather && AUTO_PUBLISH_ROUTINE_WEATHER) {
-      const waRes = await postToWhatsApp(WHAPI_CHANNEL_ID, item.whatsappDraft);
-      const fbRes = await postToFacebookPage(item.facebookDraft, item.sourceUrl);
+      const waRes = await safely('WhatsApp', () => postToWhatsApp(WHAPI_CHANNEL_ID, item.whatsappDraft), null);
+      const fbRes = await safely('Facebook', () => postToFacebookPage(item.facebookDraft, item.sourceUrl), null);
+      if (!waRes || waRes.skipped) continue;
       autoPublishedCount += 1;
       audit.unshift({
         id: item.id,
@@ -309,7 +330,7 @@ async function main() {
       '',
       `Nothing goes live on WhatsApp Channel or Facebook Page without your editorial sign-off.`,
     ].join('\n');
-    await postToWhatsApp(EDITOR_WHATSAPP_TO, alertText);
+    await safely('Editor alert', () => postToWhatsApp(EDITOR_WHATSAPP_TO, alertText), null);
   }
 
   console.log(`Scout complete. Newly queued: ${newlyQueued}, Auto-published: ${autoPublishedCount}`);

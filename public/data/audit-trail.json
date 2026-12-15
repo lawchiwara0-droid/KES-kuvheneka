@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "weather-2026-12-15",
+    "action": "QUEUED_FOR_HUMAN_APPROVAL",
+    "source": "https://open-meteo.com",
+    "retrievedAt": "2026-12-15T21:48:04.582Z",
+    "verificationStatus": "ready_for_editor_approval",
+    "approvedBy": null
+  }
+]

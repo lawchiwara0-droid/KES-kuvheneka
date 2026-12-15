@@ -32,7 +32,7 @@ export interface WeatherWatchPayload {
   }>;
 }
 
-export const MSD_DEFAULT_SOURCE = 'Meteorological Services Department (MSD) Zimbabwe';
+export const WEATHER_DEFAULT_SOURCE = 'Open-Meteo forecast (open-meteo.com)';
 
 const SEVERE_RAIN_CODES = new Set([65, 67, 82]);
 const STORM_CODES = new Set([95, 96, 99]);
@@ -137,18 +137,35 @@ export function evaluateLocationForecast(
   };
 }
 
-function formatBullet(loc: LocationForecast): string {
-  const tempPart =
+function weatherIcon(code: number | null): string {
+  if (code === null) return '';
+  if (code >= 95) return '⛈️';
+  if (code >= 51) return '🌧️';
+  if (code >= 45) return '🌫️';
+  if (code >= 3) return '☁️';
+  return code === 2 ? '⛅' : '☀️';
+}
+
+function formatTown(loc: LocationForecast): string {
+  const temp =
     loc.minC !== null && loc.maxC !== null
-      ? `${loc.minC}–${loc.maxC}°C`
+      ? `${loc.minC}–${loc.maxC}°`
       : loc.maxC !== null
-        ? `High ${loc.maxC}°C`
-        : 'Temp N/A';
+        ? `${loc.maxC}°`
+        : 'N/A';
+  const rain =
+    loc.rainProbability !== null && loc.rainProbability >= 40 ? `${loc.rainProbability}%` : '';
 
-  const rainPart =
-    loc.rainProbability !== null ? `${loc.rainProbability}% rain` : 'Rain N/A';
+  return `*${loc.name}* ${temp} ${weatherIcon(loc.weatherCode)}${rain}`.trim();
+}
 
-  return `• *${loc.name}:* ${tempPart} | ${rainPart} | ${loc.condition}`;
+/** Puts towns side by side, two to a line. */
+function pairTowns(locations: LocationForecast[]): string[] {
+  const lines: string[] = [];
+  for (let i = 0; i < locations.length; i += 2) {
+    lines.push(locations.slice(i, i + 2).map(formatTown).join('  |  '));
+  }
+  return lines;
 }
 
 export function formatWeatherWatchBlock(payload: WeatherWatchPayload): {
@@ -166,12 +183,13 @@ export function formatWeatherWatchBlock(payload: WeatherWatchPayload): {
     '_Plan your day. Stay informed. Stay safe._',
     '',
     '*Masvingo & Lowveld*',
-    ...masvingo.map(formatBullet),
+    ...pairTowns(masvingo),
     '',
     '*Major Towns & Cities*',
-    ...majorCities.map(formatBullet),
+    ...pairTowns(majorCities),
+    '_Low–high °C. % = chance of rain, shown from 40%._',
     '',
-    '📌 *Source:* Meteorological Services Department (MSD) Zimbabwe / Kuvheneka Weather Desk',
+    '📌 *Source:* Open-Meteo forecast / Kuvheneka Weather Desk',
   ];
 
   let formattedDateLabel = payload.date;

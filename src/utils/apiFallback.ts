@@ -271,6 +271,7 @@ export async function publishWhapiDirectFromBrowser(params: {
         Accept: 'application/json',
       },
       body: JSON.stringify(requestPayload),
+      signal: AbortSignal.timeout(30000),
     });
   } catch (err: unknown) {
     return {
