@@ -1,6 +1,26 @@
 {
-  "updatedAt": "2026-12-15T21:30:20Z",
+  "updatedAt": "2026-12-15T21:48:17.729Z",
   "items": [
+    {
+      "id": "weather-2026-12-15",
+      "category": "weather",
+      "isRoutineWeather": true,
+      "isSevereWeather": false,
+      "sourceName": "Open-Meteo Meteorological Feed (Zaka)",
+      "sourceUrl": "https://open-meteo.com",
+      "retrievedAt": "2026-12-15T21:48:04.582Z",
+      "rawSummary": "Zaka Forecast (2026-12-15): Min 19°C, Max 24°C, Expected rainfall 3mm, Weather code 53.",
+      "whatsappDraft": "🌦️ *KUVHENEKA WEATHER WATCH — ZAKA*\n📅 15 Dec 2026\n\n• *Location:* Zaka\n• *High / Low:* 24°C / 19°C\n• *Rainfall Outlook:* 3 mm (Routine seasonal conditions)\n• *Qualifications:* Not specified in original notice\n• *Salary:* Not specified in original notice\n• *Closing Date:* Not specified in original notice\n• *Source:* https://open-meteo.com\n\n━━━━━━━━━━━━━━\n*KUVHENEKA*\n_Shining a light on jobs, news & opportunities._ ✨",
+      "facebookDraft": "🌦️ KUVHENEKA WEATHER WATCH | ZAKA (15 Dec 2026)\n\nHigh: 24°C | Low: 19°C\nExpected Rainfall: 3 mm\nOutlook: Routine seasonal weather conditions expected.\n\nSalary: Not specified in original notice\nQualifications: Not specified in original notice\nClosing Date: Not specified in original notice\n\nSource Link: https://open-meteo.com\n\nAnti-Scam Disclaimer: Kuvheneka services are completely free. We will never request payment or fee transfers for updates, notices, or opportunities. Protect yourself against scammers.\n\n#Kuvheneka #ZimbabweJobs #OpportunitiesZW",
+      "status": "awaiting_human_approval",
+      "verificationStatus": "ready_for_editor_approval",
+      "missingFields": [
+        "salary",
+        "qualifications",
+        "closingDate"
+      ],
+      "queuedAt": "2026-12-15T21:48:17.729Z"
+    },
     {
       "id": "scout-2026-12-15-met",
       "category": "weather",
