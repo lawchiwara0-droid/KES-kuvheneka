@@ -8,15 +8,19 @@ import {
   Copy,
   Download,
   Eye,
+  Globe,
   Languages,
   Loader2,
   Lock,
   Megaphone,
+  MessageSquare,
   Minimize2,
   PencilLine,
   RotateCcw,
   Send,
+  Share2,
   ShieldAlert,
+  ThumbsUp,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -86,6 +90,14 @@ const COPILOT_ACTIONS: Array<{
   { id: 'shonglish', label: 'Bilingual Shonglish Polish', icon: Languages },
 ];
 
+function formatPreviewForFacebook(whatsappText: string): string {
+  return whatsappText
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/_([^_\n]+)_/g, '$1')
+    .replace(/━+/g, '────────────────────')
+    .trim();
+}
+
 export function OutputPanel({
   activeProfile,
   authorizedProfiles,
@@ -118,13 +130,16 @@ export function OutputPanel({
   onCopyQueueItem,
   onRemoveQueueItem,
 }: OutputPanelProps) {
-  const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
+  const [viewMode, setViewMode] = useState<'edit' | 'preview' | 'fb_preview'>('edit');
 
   const slots = activeProfile.slots;
   const finalSlot = result ? getSlotById(currentSlotId, slots) : null;
   const originalSlot = result ? getSlotById(result.originalSlotId, slots) : null;
   const advertSlot = getSlotById('adverts', slots);
   const isEdited = Boolean(result && editedPost !== result.formattedPost);
+
+  const facebookFormattedPreview = formatPreviewForFacebook(editedPost);
+  const detectedLinkMatch = facebookFormattedPreview.match(/https?:\/\/[^\s)]+/);
 
   const validation = validateBeforePublish({
     draftText: editedPost,
@@ -440,8 +455,8 @@ export function OutputPanel({
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div
                   role="tablist"
-                  aria-label="WhatsApp post view mode"
-                  className="inline-flex items-center rounded-lg border border-[#24354F] bg-[#0C1422] p-1"
+                  aria-label="Post view mode"
+                  className="inline-flex flex-wrap items-center rounded-lg border border-[#24354F] bg-[#0C1422] p-1"
                 >
                   <button
                     type="button"
@@ -469,7 +484,21 @@ export function OutputPanel({
                     }`}
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Channel Preview</span>
+                    <span>WhatsApp Preview</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'fb_preview'}
+                    onClick={() => setViewMode('fb_preview')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      viewMode === 'fb_preview'
+                        ? 'bg-sky-500/25 text-sky-200'
+                        : 'text-[#8E9EB5] hover:text-sky-200'
+                    }`}
+                  >
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Facebook Preview</span>
                   </button>
                 </div>
 
@@ -517,11 +546,11 @@ export function OutputPanel({
                     <p className="mt-1.5 text-xs text-[#7E8FA8]">
                       Editable — make final phrasing tweaks before copying or releasing. Supports WhatsApp{' '}
                       <span className="font-mono text-[#B7C4D7]">*bold*</span> and{' '}
-                      <span className="font-mono text-[#B7C4D7]">_italic_</span>.
+                      <span className="font-mono text-[#B7C4D7]">_italic_</span> (automatically cleaned for Facebook).
                     </p>
                   )}
                 </div>
-              ) : (
+              ) : viewMode === 'preview' ? (
                 <div className="whatsapp-wallpaper min-h-[280px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
                   <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
                     <div className="h-8 w-8 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
@@ -553,6 +582,79 @@ export function OutputPanel({
                     {renderWhatsAppBody(editedPost)}
                     <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#8696A0] font-mono tabular-nums">
                       <span>{finalSlot?.time ?? '12:30'}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="min-h-[280px] flex-1 rounded-xl border border-[#2D3B4E] bg-[#18191A] p-4 sm:p-5">
+                  <div className="mx-auto max-w-xl rounded-xl border border-[#3E4042] bg-[#242526] shadow-md">
+                    {/* Facebook Page Post Header */}
+                    <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-9 w-9 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
+                          <img
+                            src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                            alt="Kuvheneka Facebook Page"
+                            width={36}
+                            height={36}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="leading-tight">
+                          <p className="text-[14px] font-semibold text-[#E4E6EB]">
+                            Kuvheneka
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#B0B3B8]">
+                            <span>Just now</span>
+                            <span>·</span>
+                            <Globe className="h-3 w-3" aria-hidden="true" />
+                            <span>Public Page Cross-Post</span>
+                          </p>
+                        </div>
+                      </div>
+                      <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                        FB FEED
+                      </span>
+                    </div>
+
+                    {/* Cleaned Facebook Body */}
+                    <div className="whitespace-pre-wrap px-4 pb-3.5 text-[14px] leading-[1.55] text-[#E4E6EB]">
+                      {facebookFormattedPreview}
+                    </div>
+
+                    {/* Link Attachment Card Preview if URL present */}
+                    {detectedLinkMatch?.[0] && (
+                      <div className="border-t border-[#3E4042] bg-[#3A3B3C]/60 px-4 py-2.5">
+                        <p className="font-mono text-[10.5px] uppercase tracking-wider text-[#B0B3B8]">
+                          {(() => {
+                            try {
+                              return new URL(detectedLinkMatch[0]).hostname;
+                            } catch {
+                              return 'EXTERNAL LINK PREVIEW';
+                            }
+                          })()}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs font-semibold text-[#E4E6EB]">
+                          {detectedLinkMatch[0]}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Facebook Action Bar */}
+                    <div className="grid grid-cols-3 border-t border-[#3E4042] px-2 py-1.5 text-xs font-semibold text-[#B0B3B8]">
+                      <div className="flex items-center justify-center gap-1.5 py-1">
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        <span>Like</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1.5 py-1">
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        <span>Comment</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1.5 py-1">
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span>Share</span>
+                      </div>
                     </div>
                   </div>
                 </div>
