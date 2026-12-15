@@ -65,21 +65,36 @@ const WEATHER_STATIONS = [
   { name: 'Masvingo', latitude: -20.07, longitude: 30.83, region: 'masvingo_lowveld' },
   { name: 'Chiredzi', latitude: -21.05, longitude: 31.67, region: 'masvingo_lowveld' },
   { name: 'Bikita', latitude: -20.14, longitude: 31.61, region: 'masvingo_lowveld' },
+  { name: 'Triangle', latitude: -21.03, longitude: 31.45, region: 'masvingo_lowveld' },
   { name: 'Harare', latitude: -17.83, longitude: 31.05, region: 'major_cities' },
   { name: 'Bulawayo', latitude: -20.15, longitude: 28.58, region: 'major_cities' },
   { name: 'Mutare', latitude: -18.97, longitude: 32.67, region: 'major_cities' },
   { name: 'Gweru', latitude: -19.45, longitude: 29.82, region: 'major_cities' },
+  { name: 'Kwekwe', latitude: -18.93, longitude: 29.81, region: 'major_cities' },
+  { name: 'Kadoma', latitude: -18.33, longitude: 29.92, region: 'major_cities' },
+  { name: 'Chinhoyi', latitude: -17.37, longitude: 30.20, region: 'major_cities' },
+  { name: 'Marondera', latitude: -18.19, longitude: 31.55, region: 'major_cities' },
+  { name: 'Bindura', latitude: -17.30, longitude: 31.33, region: 'major_cities' },
+  { name: 'Victoria Falls', latitude: -17.93, longitude: 25.83, region: 'major_cities' },
+  { name: 'Beitbridge', latitude: -22.22, longitude: 30.00, region: 'major_cities' },
+  { name: 'Hwange', latitude: -18.37, longitude: 26.50, region: 'major_cities' },
+  { name: 'Chipinge', latitude: -20.19, longitude: 32.62, region: 'major_cities' },
 ] as const;
 
 export async function fetchWeatherDirectFromOpenMeteo(): Promise<WeatherWatchPayload> {
   const lats = WEATHER_STATIONS.map((s) => s.latitude).join(',');
   const lons = WEATHER_STATIONS.map((s) => s.longitude).join(',');
-  const url =
-    `https://open-meteo.com{lats}&longitude=${lons}` +
-    '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode' +
-    '&timezone=Africa%2FHarare&forecast_days=1';
+  const endpoint = new URL('https://open-meteo.com');
+  endpoint.searchParams.set('latitude', lats);
+  endpoint.searchParams.set('longitude', lons);
+  endpoint.searchParams.set(
+    'daily',
+    'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode',
+  );
+  endpoint.searchParams.set('timezone', 'Africa/Harare');
+  endpoint.searchParams.set('forecast_days', '1');
 
-  const res = await fetch(url, {
+  const res = await fetch(endpoint.toString(), {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -175,7 +190,7 @@ function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
   const looksLikePoll =
     optionLines.length >= 2 &&
     optionLines.length <= 12 &&
-    (questionLine.includes('?') || /\bpoll\b/i.test(draftText));
+    (questionLine.includes('?')) || /\bpoll\b/i.test(draftText));
 
   if (!looksLikePoll || !questionLine) {
     return null;
