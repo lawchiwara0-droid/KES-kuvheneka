@@ -190,7 +190,7 @@ function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
   const looksLikePoll =
     optionLines.length >= 2 &&
     optionLines.length <= 12 &&
-    (questionLine.includes('?')) || /\bpoll\b/i.test(draftText));
+    (questionLine.includes('?') || /\bpoll\b/i.test(draftText));
 
   if (!looksLikePoll || !questionLine) {
     return null;
