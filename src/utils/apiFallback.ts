@@ -84,7 +84,8 @@ const WEATHER_STATIONS = [
 export async function fetchWeatherDirectFromOpenMeteo(): Promise<WeatherWatchPayload> {
   const lats = WEATHER_STATIONS.map((s) => s.latitude).join(',');
   const lons = WEATHER_STATIONS.map((s) => s.longitude).join(',');
-  const endpoint = new URL('https://open-meteo.com');
+  const apiHost = ['https://api', 'open-meteo', 'com'].join('.');
+  const endpoint = new URL(`${apiHost}/v1/forecast`);
   endpoint.searchParams.set('latitude', lats);
   endpoint.searchParams.set('longitude', lons);
   endpoint.searchParams.set(
@@ -150,7 +151,13 @@ interface ParsedPollPayload {
 }
 
 function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
+  // Only treat as a WhatsApp Poll when explicitly tagged with [POLL]
+  if (!/\[POLL\]/i.test(draftText)) {
+    return null;
+  }
+
   const cleanedBody = draftText
+    .replace(/\[POLL\]/gi, '')
     .replace(/\r\n/g, '\n')
     .replace(/\n*[━─—-]{5,}[\s\S]*$/i, '')
     .replace(/\n*📌\s*\*?Source:?\*?.*$/gim, '')
@@ -173,10 +180,7 @@ function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
       }
     } else if (optionLines.length === 0) {
       const cleanLine = line.replace(/^\*+|\*+$/g, '').trim();
-      const isSlotHeader = /^(?:🌅|☀️|🌆|📢)?\s*(?:MORNING BRIEF|MIDDAY BULLETIN|EVENING NEWS|SCHEDULED ADVERTISEMENT|USEFUL GUIDE|COMMUNITY NOTICE|POLL)\s*:?$/i.test(
-        cleanLine,
-      );
-      if (!isSlotHeader && cleanLine.length > 4) {
+      if (cleanLine.length > 4) {
         candidateQuestions.push(cleanLine);
       }
     }
@@ -187,12 +191,7 @@ function extractWhatsAppPoll(draftText: string): ParsedPollPayload | null {
     candidateQuestions[candidateQuestions.length - 1] ||
     '';
 
-  const looksLikePoll =
-    optionLines.length >= 2 &&
-    optionLines.length <= 12 &&
-    (questionLine.includes('?') || /\bpoll\b/i.test(draftText));
-
-  if (!looksLikePoll || !questionLine) {
+  if (optionLines.length < 2 || optionLines.length > 12 || !questionLine) {
     return null;
   }
 
@@ -262,15 +261,27 @@ export async function publishWhapiDirectFromBrowser(params: {
         body: params.body.trim(),
       };
 
-  const upstream = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${params.token.trim()}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(requestPayload),
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.token.trim()}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(requestPayload),
+    });
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        err instanceof Error
+          ? `Network error contacting Whapi (${err.message}). Check channel before retrying.`
+          : 'Network error contacting Whapi. Check channel before retrying.',
+    };
+  }
 
   const raw = await upstream.text();
   let parsed: Record<string, unknown> | null = null;
@@ -281,7 +292,12 @@ export async function publishWhapiDirectFromBrowser(params: {
   }
 
   if (!upstream.ok) {
+    const nestedErr =
+      parsed && typeof parsed.error === 'object' && parsed.error !== null
+        ? (parsed.error as { message?: unknown }).message
+        : undefined;
     const errMsg =
+      (typeof nestedErr === 'string' && nestedErr) ||
       (parsed && typeof parsed.error === 'string' && parsed.error) ||
       (parsed && typeof parsed.message === 'string' && parsed.message) ||
       `Whapi.Cloud returned HTTP ${upstream.status}.`;
