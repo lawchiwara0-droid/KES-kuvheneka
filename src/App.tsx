@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Inbox, RefreshCw, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { Inbox, RefreshCw, ShieldCheck, ArrowUpRight, Share2, KeyRound } from 'lucide-react';
 import { Header } from './components/Header';
 import { InputPanel, type WeatherFetchNotice } from './components/InputPanel';
 import { OutputPanel } from './components/OutputPanel';
@@ -51,6 +51,61 @@ import {
   formatWeatherWatchBlock,
   type WeatherWatchPayload,
 } from './utils/weatherWatch';
+
+const FB_STORAGE_KEYS = {
+  PAGE_ID: 'kuvheneka_fb_page_id',
+  PAGE_TOKEN: 'kuvheneka_fb_page_token',
+  ENABLED: 'kuvheneka_fb_crosspost_enabled',
+};
+
+const DEFAULT_FB_PAGE_ID = '61597181927990';
+
+function formatForFacebook(whatsappText: string): string {
+  return whatsappText
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/_([^_\n]+)_/g, '$1')
+    .replace(/━+/g, '────────────────────')
+    .trim();
+}
+
+async function publishToFacebookFromBrowser(
+  pageId: string,
+  accessToken: string,
+  rawDraftText: string,
+): Promise<{ ok: boolean; postId?: string; error?: string }> {
+  try {
+    const endpoint = new URL('https://facebook.com');
+    endpoint.pathname = `/v21.0/${pageId.trim()}/feed`;
+    const cleanMessage = formatForFacebook(rawDraftText);
+    const urlMatch = cleanMessage.match(/https?:\/\/[^\s)]+/);
+
+    const params = new URLSearchParams({
+      message: cleanMessage,
+      access_token: accessToken.trim(),
+    });
+    if (urlMatch?.[0]) {
+      params.set('link', urlMatch[0]);
+    }
+
+    const res = await fetch(endpoint.toString(), {
+      method: 'POST',
+      body: params,
+    });
+    const data = (await res.json()) as { id?: string; error?: { message?: string } };
+    if (!res.ok || !data.id) {
+      return {
+        ok: false,
+        error: data.error?.message || `Facebook HTTP ${res.status}`,
+      };
+    }
+    return { ok: true, postId: data.id };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error posting to Facebook.',
+    };
+  }
+}
 
 interface ScoutQueueCandidate {
   id: string;
@@ -160,6 +215,30 @@ export default function App() {
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
+  // Facebook Simultaneous Cross-Posting State
+  const [fbPageId, setFbPageId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(FB_STORAGE_KEYS.PAGE_ID) || DEFAULT_FB_PAGE_ID;
+    } catch {
+      return DEFAULT_FB_PAGE_ID;
+    }
+  });
+  const [fbPageToken, setFbPageToken] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(FB_STORAGE_KEYS.PAGE_TOKEN) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [fbCrossPostEnabled, setFbCrossPostEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(FB_STORAGE_KEYS.ENABLED) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [isFbSetupOpen, setIsFbSetupOpen] = useState(false);
+
   const activeProfile = useMemo(
     () =>
       profiles.find((p) => p.id === activeProfileId) ??
@@ -255,10 +334,31 @@ export default function App() {
       toastTimerRef.current = window.setTimeout(() => {
         setToast(null);
         toastTimerRef.current = null;
-      }, 2800);
+      }, 3200);
     },
     [],
   );
+
+  const handleSaveFbSettings = (nextPageId: string, nextToken: string, enabled: boolean) => {
+    const cleanId = nextPageId.trim() || DEFAULT_FB_PAGE_ID;
+    const cleanToken = nextToken.trim();
+    setFbPageId(cleanId);
+    setFbPageToken(cleanToken);
+    setFbCrossPostEnabled(enabled);
+    try {
+      window.localStorage.setItem(FB_STORAGE_KEYS.PAGE_ID, cleanId);
+      window.localStorage.setItem(FB_STORAGE_KEYS.PAGE_TOKEN, cleanToken);
+      window.localStorage.setItem(FB_STORAGE_KEYS.ENABLED, String(enabled));
+    } catch {
+      // Ignore storage errors
+    }
+    setIsFbSetupOpen(false);
+    showToast(
+      cleanToken && enabled
+        ? 'Facebook Page Cross-Post enabled for simultaneous publishing!'
+        : 'Facebook Page settings saved.',
+    );
+  };
 
   const fetchScoutQueue = useCallback(async (notifyOnSuccess = false) => {
     setIsScoutLoading(true);
@@ -1004,16 +1104,33 @@ export default function App() {
           return;
         }
 
+        // Simultaneous Facebook Page Cross-Post if enabled and configured
+        let fbNote = '';
+        if (fbCrossPostEnabled && fbPageToken.trim()) {
+          const fbRes = await publishToFacebookFromBrowser(
+            fbPageId,
+            fbPageToken,
+            editedPost,
+          );
+          fbNote = fbRes.ok
+            ? ` + Cross-posted live to Kuvheneka Facebook Page!`
+            : ` (Facebook cross-post warning: ${fbRes.error})`;
+        }
+
         setPublishOutcome({
           type: 'success',
           channelName: activeProfile.name,
           destinationType: activeProfile.destinationType,
-          message: `Delivered to ${activeProfile.name} (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.`,
+          message: `Delivered to ${activeProfile.name} (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.${fbNote}`,
           messageId,
           publishedAt,
           slotId,
         });
-        showToast(`Published live to ${activeProfile.name}!`);
+        showToast(
+          fbCrossPostEnabled && fbPageToken.trim()
+            ? `Published live to WhatsApp Channel & Facebook Page!`
+            : `Published live to ${activeProfile.name}!`,
+        );
         return;
       }
 
@@ -1241,7 +1358,21 @@ export default function App() {
                 </em>
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsFbSetupOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  fbCrossPostEnabled && fbPageToken.trim()
+                    ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
+                    : 'border-[#24354F] bg-[#0D1626] text-[#B5C2D6] hover:text-white'
+                }`}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                {fbCrossPostEnabled && fbPageToken.trim()
+                  ? 'FB Cross-Post: ON'
+                  : 'Connect Facebook Page'}
+              </button>
               <button
                 type="button"
                 onClick={() => setIsScoutExpanded((v) => !v)}
@@ -1265,6 +1396,68 @@ export default function App() {
               </span>
             </div>
           </div>
+
+          {/* Facebook Page Simultaneous Cross-Post Setup Drawer */}
+          {isFbSetupOpen && (
+            <div className="rounded-lg border border-sky-400/35 bg-[#0E1728] p-4 text-xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold text-sky-200">
+                    Simultaneous Facebook Page Cross-Posting (Kuvheneka)
+                  </h2>
+                  <p className="text-[11px] text-[#8E9EB5]">
+                    When enabled, clicking Publish sends your formatted bulletin to WhatsApp Channel and automatically strips asterisks to post simultaneously on your Kuvheneka Facebook Page.
+                  </p>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#F4F1EA]">
+                  <input
+                    type="checkbox"
+                    checked={fbCrossPostEnabled}
+                    onChange={(e) => setFbCrossPostEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-sky-400"
+                  />
+                  Auto-post to Facebook on Publish
+                </label>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-[11px] text-[#8E9EB5]">
+                    Facebook Page ID
+                  </label>
+                  <input
+                    type="text"
+                    value={fbPageId}
+                    onChange={(e) => setFbPageId(e.target.value)}
+                    className="w-full rounded-md border border-[#24354F] bg-[#0B1220] px-2.5 py-1.5 font-mono text-xs text-[#F4F1EA]"
+                  />
+                </div>
+                <div className="sm:col-span-7">
+                  <label className="mb-1 flex items-center gap-1 text-[11px] text-[#8E9EB5]">
+                    <KeyRound className="h-3 w-3 text-sky-300" />
+                    Long-Lived Page Access Token (stored locally in browser)
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="Paste EAAYpkw... Page Access Token"
+                    value={fbPageToken}
+                    onChange={(e) => setFbPageToken(e.target.value)}
+                    className="w-full rounded-md border border-[#24354F] bg-[#0B1220] px-2.5 py-1.5 font-mono text-xs text-[#F4F1EA]"
+                  />
+                </div>
+                <div className="flex items-end sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSaveFbSettings(fbPageId, fbPageToken, fbCrossPostEnabled)
+                    }
+                    className="w-full rounded-md bg-sky-500 px-3 py-1.5 font-semibold text-[#0B1220] hover:bg-sky-400"
+                  >
+                    Save FB
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Hybrid Background Scout Inbox Drawer */}
           {isScoutExpanded && (
