@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   scout-and-verify:
@@ -32,13 +33,20 @@ jobs:
           EDITOR_WHATSAPP_TO: ${{ secrets.EDITOR_WHATSAPP_TO }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
           AUTO_PUBLISH_ROUTINE_WEATHER: 'false'
         run: node scripts/editorial-scout.mjs
 
       - name: Commit Editorial Queue & Audit Trail
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "Kuvheneka Editorial Bot"
           git config user.email "editorial-bot@kuvheneka.zw"
           git add public/data/editorial-queue.json public/data/audit-trail.json
-          git diff --staged --quiet || git commit -m "chore(editorial): update verified queue & audit trail"
+          if git diff --staged --quiet; then exit 0; fi
+          git commit -m "chore(editorial): update queue & audit trail"
+          git pull --rebase
           git push
+          # Bot commits do not trigger a deploy by themselves
+          gh workflow run deploy-pages.yml --ref main

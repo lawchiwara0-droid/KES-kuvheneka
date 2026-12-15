@@ -973,6 +973,15 @@ export default function App() {
     }
   };
 
+  // Any change to the text (typing, AI refine, revert) cancels earlier approvals.
+  useEffect(() => {
+    setChecklistEntries((prev) =>
+      prev.some((e) => e.checked) ? prev.map((e) => ({ ...e, checked: false })) : prev,
+    );
+    setEditorSignOff((prev) => (prev.confirmed ? { ...prev, confirmed: false } : prev));
+    setDestinationConfirmed(false);
+  }, [editedPost]);
+
   const handleUpdateChecklistEntry = (
     index: number,
     patch: Partial<Pick<HumanChecklistEntry, 'checked' | 'evidenceNote'>>,
@@ -1064,6 +1073,38 @@ export default function App() {
         let publishedAt: string | undefined;
         let publishError: string | undefined;
 
+        // Remember what was attempted, so a repeat needs a deliberate yes.
+        const sentKey = 'kuvheneka_recent_sends';
+        const text = editedPost.trim();
+        let recent: { text: string; at: number }[] = [];
+        try {
+          recent = (JSON.parse(window.localStorage.getItem(sentKey) ?? '[]') as typeof recent)
+            .filter((r) => Date.now() - r.at < 24 * 3600_000);
+        } catch {
+          // Storage blocked: no duplicate warning
+        }
+        if (
+          recent.some((r) => r.text === text) &&
+          !window.confirm(
+            'This exact post was already sent or attempted today. Check the channel first. Send it again?',
+          )
+        ) {
+          setIsPublishModalOpen(false);
+          return;
+        }
+        const remember = (keep: boolean) => {
+          try {
+            const rest = recent.filter((r) => r.text !== text);
+            window.localStorage.setItem(
+              sentKey,
+              JSON.stringify(keep ? [{ text, at: Date.now() }, ...rest].slice(0, 30) : rest),
+            );
+          } catch {
+            // Storage blocked
+          }
+        };
+        remember(true);
+
         try {
           const response = await fetch('/api/whapi/publish', {
             method: 'POST',
@@ -1091,17 +1132,19 @@ export default function App() {
             error?: string;
           }>(response);
 
-          if (parsed.isStaticHost) {
+          // Send from the browser only when there is clearly no server route.
+          if (parsed.isStaticHost && (response.status === 404 || response.status === 405)) {
             usedStaticWhapiFallback = true;
           } else {
-            publishOk = response.ok;
+            publishOk = response.ok && !parsed.isStaticHost;
             publishStatus = response.status;
             messageId = parsed.data?.messageId;
             publishedAt = parsed.data?.publishedAt;
-            publishError = parsed.data?.error || parsed.parseError;
+            publishError = parsed.data?.error || (parsed.isStaticHost === false ? parsed.parseError : `HTTP ${response.status}`);
           }
         } catch {
-          usedStaticWhapiFallback = true;
+          publishStatus = 503;
+          publishError = 'The connection dropped.';
         }
 
         if (usedStaticWhapiFallback) {
@@ -1127,9 +1170,13 @@ export default function App() {
 
         if (!publishOk) {
           const detail = publishError || `HTTP ${publishStatus} error.`;
+          const unclear = publishStatus >= 500 || publishStatus === 408 || publishStatus < 400;
+          if (!unclear) remember(false);
           setPublishOutcome({
             type: 'error',
-            message: `Publishing rejected (${publishStatus}): ${detail}`,
+            message: unclear
+              ? `It may or may not have been sent. Check the channel before trying again. (${detail})`
+              : `Publishing rejected (${publishStatus}): ${detail}`,
           });
           return;
         }
