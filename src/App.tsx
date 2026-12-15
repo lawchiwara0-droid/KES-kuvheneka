@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Inbox, RefreshCw, ShieldCheck, ArrowUpRight, Share2, KeyRound } from 'lucide-react';
+import {
+  Inbox,
+  RefreshCw,
+  ShieldCheck,
+  ArrowUpRight,
+  Share2,
+  KeyRound,
+  FileCheck2,
+} from 'lucide-react';
 import { Header } from './components/Header';
 import { InputPanel, type WeatherFetchNotice } from './components/InputPanel';
 import { OutputPanel } from './components/OutputPanel';
@@ -239,6 +247,9 @@ export default function App() {
   });
   const [isFbSetupOpen, setIsFbSetupOpen] = useState(false);
 
+  // Preserve Exact Formatting (Direct Broadcast) Mode
+  const [preserveExactFormatting, setPreserveExactFormatting] = useState<boolean>(true);
+
   const activeProfile = useMemo(
     () =>
       profiles.find((p) => p.id === activeProfileId) ??
@@ -395,7 +406,7 @@ export default function App() {
     setCategory(isJob ? 'jobs' : 'news');
     setIsPaid(false);
     setSource(`${item.sourceName} (${item.sourceUrl})`);
-    setRawContent(item.rawSummary);
+    setRawContent(item.whatsappDraft || item.rawSummary);
     setValidationError(null);
     setApiError(null);
     setPublishOutcome(null);
@@ -663,8 +674,15 @@ export default function App() {
   };
 
   const initializeVerificationState = (data: VerificationResult) => {
-    setResult(data);
-    setEditedPost(data.formattedPost);
+    const exactDraft = rawContent.trim();
+    const resolvedPost =
+      preserveExactFormatting && exactDraft.length > 0 ? exactDraft : data.formattedPost;
+
+    setResult({
+      ...data,
+      formattedPost: resolvedPost,
+    });
+    setEditedPost(resolvedPost);
     setChecklistEntries(
       data.factCheckChecklist.map((item) => ({
         claim: item.claim,
@@ -705,7 +723,7 @@ export default function App() {
 
     const applyResultAndSlot = (resolved: VerificationResult) => {
       initializeVerificationState(resolved);
-      if (resolved.finalSlotId !== selectedSlotId) {
+      if (!preserveExactFormatting && resolved.finalSlotId !== selectedSlotId) {
         const adSlot = getSlotById(resolved.finalSlotId, activeProfile.slots);
         setSelectedSlotId(resolved.finalSlotId);
         setAutoSlotNote(
@@ -774,7 +792,12 @@ export default function App() {
             rawContent: rawContent.trim(),
           });
           applyResultAndSlot(browserData);
-          showToast('Screened via local Gemini API Key (Static Hosting Mode).', 'info');
+          showToast(
+            preserveExactFormatting
+              ? 'Screened via Gemini — preserved your exact line breaks & layout.'
+              : 'Screened via local Gemini API Key.',
+            'info',
+          );
           return;
         }
 
@@ -789,7 +812,9 @@ export default function App() {
         });
         applyResultAndSlot(offlineResult);
         showToast(
-          'Static hosting detected — ran built-in offline Zimbabwe screening. Add an optional Gemini key in Channel Settings for AI screening.',
+          preserveExactFormatting
+            ? 'Verification checklist ready — your exact formatting was preserved untouched!'
+            : 'Offline Zimbabwe screening complete.',
           'info',
         );
       }
@@ -833,10 +858,15 @@ export default function App() {
     });
 
     initializeVerificationState(offlineResult);
-    if (offlineResult.finalSlotId !== selectedSlotId) {
+    if (!preserveExactFormatting && offlineResult.finalSlotId !== selectedSlotId) {
       setSelectedSlotId(offlineResult.finalSlotId);
     }
-    showToast('Offline automated screening complete.', 'info');
+    showToast(
+      preserveExactFormatting
+        ? 'Checklist ready — exact formatting preserved!'
+        : 'Offline automated screening complete.',
+      'info',
+    );
   };
 
   const handleApplyRecommendedSlot = (slotId: SlotId) => {
@@ -1359,6 +1389,28 @@ export default function App() {
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !preserveExactFormatting;
+                  setPreserveExactFormatting(next);
+                  showToast(
+                    next
+                      ? 'Preserve Exact Formatting ON — line breaks & layout stay untouched.'
+                      : 'Preserve Exact Formatting OFF — auto-formatter enabled.',
+                    'info',
+                  );
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  preserveExactFormatting
+                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                    : 'border-[#24354F] bg-[#0D1626] text-[#B5C2D6] hover:text-white'
+                }`}
+                title="Keep your exact line breaks, bullets, and layout untouched while publishing to WhatsApp & Facebook"
+              >
+                <FileCheck2 className="h-3.5 w-3.5" />
+                {preserveExactFormatting ? 'Exact Layout: ON' : 'Exact Layout: OFF'}
+              </button>
               <button
                 type="button"
                 onClick={() => setIsFbSetupOpen((v) => !v)}
