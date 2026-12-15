@@ -14,6 +14,7 @@ import { OutputPanel } from './components/OutputPanel';
 import { PublishModal } from './components/PublishModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Toast } from './components/Toast';
+import { DeskPanel } from './components/DeskPanel';
 import {
   DEFAULT_CHANNEL_ID,
   DEFAULT_CHANNEL_PROFILES,
@@ -1026,6 +1027,26 @@ export default function App() {
     }, 2200);
   };
 
+  const deskSlot = getSlotById(result?.finalSlotId ?? selectedSlotId, activeProfile.slots);
+  const deskBlockedReason = (() => {
+    if (activeProfile.destinationType !== 'whatsapp_channel') return 'Kuvheneka channel only.';
+    if (!result) return 'Run screening first.';
+    if (result.isAdvert && !(deskSlot.isAdvertSlot && /ADVERT/.test(editedPost))) {
+      return 'Adverts need the 19:30 slot and the ADVERT label.';
+    }
+    const gate = validateBeforePublish({
+      draftText: editedPost,
+      publicationType,
+      checklist: checklistEntries,
+      editorSignOff,
+      destinationConfirmed,
+      targetProfileId: activeProfile.id,
+      targetDestination: activeProfile.destination,
+      authorizedProfiles,
+    });
+    return gate.errors[0] ?? null;
+  })();
+
   const handleConfirmPublish = async () => {
     if (!editedPost.trim() || !result) return;
 
@@ -1722,6 +1743,13 @@ export default function App() {
             />
           </div>
         </div>
+
+        <DeskPanel
+          body={editedPost}
+          slotTime={deskSlot.time}
+          slotLabel={deskSlot.shortLabel}
+          blockedReason={deskBlockedReason}
+        />
       </main>
 
       <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#8898B0] sm:px-6 lg:px-8">
