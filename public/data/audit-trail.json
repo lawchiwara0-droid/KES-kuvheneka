@@ -1,5 +1,13 @@
 [
   {
+    "id": "weather-2026-12-16",
+    "action": "QUEUED_FOR_HUMAN_APPROVAL",
+    "source": "https://open-meteo.com",
+    "retrievedAt": "2026-12-16T00:44:35.455Z",
+    "verificationStatus": "ready_for_editor_approval",
+    "approvedBy": null
+  },
+  {
     "id": "weather-2026-12-15",
     "action": "QUEUED_FOR_HUMAN_APPROVAL",
     "source": "https://open-meteo.com",

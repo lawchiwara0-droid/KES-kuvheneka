@@ -1,6 +1,22 @@
 {
-  "updatedAt": "2026-12-15T21:48:17.729Z",
+  "updatedAt": "2026-12-16T00:44:50.403Z",
   "items": [
+    {
+      "id": "weather-2026-12-16",
+      "category": "weather",
+      "isRoutineWeather": true,
+      "isSevereWeather": false,
+      "sourceName": "Open-Meteo Meteorological Feed (Zaka)",
+      "sourceUrl": "https://open-meteo.com",
+      "retrievedAt": "2026-12-16T00:44:35.455Z",
+      "rawSummary": "Zaka Forecast (2026-12-16): Min 17°C, Max 28°C, Expected rainfall 0mm, Weather code 3.",
+      "whatsappDraft": "🌦️ *KUVHENEKA WEATHER WATCH — ZAKA*\n📅 16 Dec 2026\n\n• *High / Low:* 28°C / 17°C\n• *Rainfall Outlook:* 0mm (Routine seasonal conditions)\n• *Source:* https://open-meteo.com\n\n━━━━━━━━━━━━━━\n*KUVHENEKA*\n_Shining a light on jobs, news & opportunities._ ✨",
+      "facebookDraft": "🌦️ KUVHENEKA WEATHER WATCH — ZAKA\n\nDate: 16 December 2026\nHigh: 28°C | Low: 17°C\nExpected Rainfall: 0mm (Routine seasonal conditions)\n\nSource: https://open-meteo.com\n\n⚠️ Anti-Scam Disclaimer: Kuvheneka brings verified updates. Always stay cautious and rely on official sources.\n\n#Kuvheneka #ZimbabweJobs #OpportunitiesZW",
+      "status": "awaiting_human_approval",
+      "verificationStatus": "ready_for_editor_approval",
+      "missingFields": [],
+      "queuedAt": "2026-12-16T00:44:50.403Z"
+    },
     {
       "id": "weather-2026-12-15",
       "category": "weather",
