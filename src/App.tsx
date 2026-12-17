@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShieldCheck,
-  Share2,
-  KeyRound,
   FileCheck2,
 } from 'lucide-react';
 import { Header } from './components/Header';
@@ -46,7 +44,6 @@ import {
 import {
   fetchWeatherDirectFromOpenMeteo,
   parseJsonOrDetectStaticHost,
-  publishWhapiDirectFromBrowser,
 } from './utils/apiFallback';
 import {
   runBrowserGeminiRefinement,
@@ -57,61 +54,7 @@ import {
   formatWeatherWatchBlock,
   type WeatherWatchPayload,
 } from './utils/weatherWatch';
-
-const FB_STORAGE_KEYS = {
-  PAGE_ID: 'kuvheneka_fb_page_id',
-  PAGE_TOKEN: 'kuvheneka_fb_page_token',
-  ENABLED: 'kuvheneka_fb_crosspost_enabled',
-};
-
-const DEFAULT_FB_PAGE_ID = '61597181927990';
-
-function formatForFacebook(whatsappText: string): string {
-  return whatsappText
-    .replace(/\*([^*\n]+)\*/g, '$1')
-    .replace(/_([^_\n]+)_/g, '$1')
-    .replace(/━+/g, '────────────────────')
-    .trim();
-}
-
-async function publishToFacebookFromBrowser(
-  pageId: string,
-  accessToken: string,
-  rawDraftText: string,
-): Promise<{ ok: boolean; postId?: string; error?: string }> {
-  try {
-    const endpoint = new URL('https://facebook.com');
-    endpoint.pathname = `/v21.0/${pageId.trim()}/feed`;
-    const cleanMessage = formatForFacebook(rawDraftText);
-    const urlMatch = cleanMessage.match(/https?:\/\/[^\s)]+/);
-
-    const params = new URLSearchParams({
-      message: cleanMessage,
-      access_token: accessToken.trim(),
-    });
-    if (urlMatch?.[0]) {
-      params.set('link', urlMatch[0]);
-    }
-
-    const res = await fetch(endpoint.toString(), {
-      method: 'POST',
-      body: params,
-    });
-    const data = (await res.json()) as { id?: string; error?: { message?: string } };
-    if (!res.ok || !data.id) {
-      return {
-        ok: false,
-        error: data.error?.message || `Facebook HTTP ${res.status}`,
-      };
-    }
-    return { ok: true, postId: data.id };
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Network error posting to Facebook.',
-    };
-  }
-}
+import { formatForFacebook } from './utils/facebookFormatter';
 
 function cloneDefaultProfiles(): ChannelProfile[] {
   return DEFAULT_CHANNEL_PROFILES.map((p) => ({
@@ -208,28 +151,6 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Facebook Simultaneous Cross-Posting State
-  const [fbPageId, setFbPageId] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(FB_STORAGE_KEYS.PAGE_ID) || DEFAULT_FB_PAGE_ID;
-    } catch {
-      return DEFAULT_FB_PAGE_ID;
-    }
-  });
-  const [fbPageToken, setFbPageToken] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(FB_STORAGE_KEYS.PAGE_TOKEN) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [fbCrossPostEnabled, setFbCrossPostEnabled] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(FB_STORAGE_KEYS.ENABLED) !== 'false';
-    } catch {
-      return true;
-    }
-  });
-  const [isFbSetupOpen, setIsFbSetupOpen] = useState(false);
 
   // Preserve Exact Formatting (Direct Broadcast) Mode
   const [preserveExactFormatting, setPreserveExactFormatting] = useState<boolean>(true);
@@ -301,10 +222,7 @@ export default function App() {
 
   const isConnected =
     activeProfile.destinationType === 'whatsapp_channel'
-      ? Boolean(
-          activeProfile.whapiToken.trim() &&
-            WHATSAPP_CHANNEL_JID_PATTERN.test(activeProfile.destination.trim()),
-        )
+      ? WHATSAPP_CHANNEL_JID_PATTERN.test(activeProfile.destination.trim())
       : Boolean(activeProfile.destination.trim());
 
   const showToast = useCallback(
@@ -320,27 +238,6 @@ export default function App() {
     },
     [],
   );
-
-  const handleSaveFbSettings = (nextPageId: string, nextToken: string, enabled: boolean) => {
-    const cleanId = nextPageId.trim() || DEFAULT_FB_PAGE_ID;
-    const cleanToken = nextToken.trim();
-    setFbPageId(cleanId);
-    setFbPageToken(cleanToken);
-    setFbCrossPostEnabled(enabled);
-    try {
-      window.localStorage.setItem(FB_STORAGE_KEYS.PAGE_ID, cleanId);
-      window.localStorage.setItem(FB_STORAGE_KEYS.PAGE_TOKEN, cleanToken);
-      window.localStorage.setItem(FB_STORAGE_KEYS.ENABLED, String(enabled));
-    } catch {
-      // Ignore storage errors
-    }
-    setIsFbSetupOpen(false);
-    showToast(
-      cleanToken && enabled
-        ? 'Facebook Page Cross-Post enabled for simultaneous publishing!'
-        : 'Facebook Page settings saved.',
-    );
-  };
 
   const syncProfilesToServer = useCallback(async (profileList: ChannelProfile[]) => {
     try {
@@ -928,6 +825,12 @@ export default function App() {
     }
   };
 
+  const handleCopyFacebook = async () => {
+    if (!editedPost.trim()) return;
+    await copyTextToClipboard(formatForFacebook(editedPost));
+    showToast('Copied for Facebook!');
+  };
+
   const handleCopy = async () => {
     if (!editedPost.trim()) return;
     await copyTextToClipboard(editedPost);
@@ -993,160 +896,8 @@ export default function App() {
     setPublishOutcome(null);
 
     try {
-      if (activeProfile.destinationType === 'whatsapp_channel') {
-        if (!isConnected) {
-          setIsPublishModalOpen(false);
-          setPublishOutcome({
-            type: 'error',
-            message: `Whapi.Cloud API token missing for ${activeProfile.name}.`,
-          });
-          return;
-        }
-
-        let usedStaticWhapiFallback = false;
-        let publishOk = false;
-        let publishStatus = 200;
-        let messageId: string | undefined;
-        let publishedAt: string | undefined;
-        let publishError: string | undefined;
-
-        // Remember what was attempted, so a repeat needs a deliberate yes.
-        const sentKey = 'kuvheneka_recent_sends';
-        const text = editedPost.trim();
-        let recent: { text: string; at: number }[] = [];
-        try {
-          recent = (JSON.parse(window.localStorage.getItem(sentKey) ?? '[]') as typeof recent)
-            .filter((r) => Date.now() - r.at < 24 * 3600_000);
-        } catch {
-          // Storage blocked: no duplicate warning
-        }
-        if (
-          recent.some((r) => r.text === text) &&
-          !window.confirm(
-            'This exact post was already sent or attempted today. Check the channel first. Send it again?',
-          )
-        ) {
-          setIsPublishModalOpen(false);
-          return;
-        }
-        const remember = (keep: boolean) => {
-          try {
-            const rest = recent.filter((r) => r.text !== text);
-            window.localStorage.setItem(
-              sentKey,
-              JSON.stringify(keep ? [{ text, at: Date.now() }, ...rest].slice(0, 30) : rest),
-            );
-          } catch {
-            // Storage blocked
-          }
-        };
-        remember(true);
-
-        try {
-          const response = await fetch('/api/whapi/publish', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${activeProfile.whapiToken.trim()}`,
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-            },
-            body: JSON.stringify({
-              to: activeProfile.destination.trim(),
-              body: editedPost.trim(),
-              profileId: activeProfile.id,
-              publicationType,
-              checklist: checklistEntries,
-              editorSignOff,
-              destinationConfirmed,
-              authorizedProfiles,
-            }),
-          });
-
-          const parsed = await parseJsonOrDetectStaticHost<{
-            sent?: boolean;
-            messageId?: string;
-            publishedAt?: string;
-            error?: string;
-          }>(response);
-
-          // Send from the browser only when there is clearly no server route.
-          if (parsed.isStaticHost && (response.status === 404 || response.status === 405)) {
-            usedStaticWhapiFallback = true;
-          } else {
-            publishOk = response.ok && !parsed.isStaticHost;
-            publishStatus = response.status;
-            messageId = parsed.data?.messageId;
-            publishedAt = parsed.data?.publishedAt;
-            publishError = parsed.data?.error || (parsed.isStaticHost === false ? parsed.parseError : `HTTP ${response.status}`);
-          }
-        } catch {
-          publishStatus = 503;
-          publishError = 'The connection dropped.';
-        }
-
-        if (usedStaticWhapiFallback) {
-          const direct = await publishWhapiDirectFromBrowser({
-            token: activeProfile.whapiToken,
-            to: activeProfile.destination,
-            body: editedPost,
-            profileId: activeProfile.id,
-            publicationType,
-            checklist: checklistEntries,
-            editorSignOff,
-            destinationConfirmed,
-            authorizedProfiles,
-          });
-          publishOk = direct.ok;
-          publishStatus = direct.status;
-          messageId = direct.messageId;
-          publishedAt = direct.publishedAt;
-          publishError = direct.error;
-        }
-
-        setIsPublishModalOpen(false);
-
-        if (!publishOk) {
-          const detail = publishError || `HTTP ${publishStatus} error.`;
-          const unclear = publishStatus >= 500 || publishStatus === 408 || publishStatus < 400;
-          if (!unclear) remember(false);
-          setPublishOutcome({
-            type: 'error',
-            message: unclear
-              ? `It may or may not have been sent. Check the channel before trying again. (${detail})`
-              : `Publishing rejected (${publishStatus}): ${detail}`,
-          });
-          return;
-        }
-
-        // Simultaneous Facebook Page Cross-Post if enabled and configured
-        let fbNote = '';
-        if (fbCrossPostEnabled && fbPageToken.trim()) {
-          const fbRes = await publishToFacebookFromBrowser(
-            fbPageId,
-            fbPageToken,
-            editedPost,
-          );
-          fbNote = fbRes.ok
-            ? ` + Cross-posted live to Kuvheneka Facebook Page!`
-            : ` (Facebook cross-post warning: ${fbRes.error})`;
-        }
-
-        setPublishOutcome({
-          type: 'success',
-          channelName: activeProfile.name,
-          destinationType: activeProfile.destinationType,
-          message: `Delivered to ${activeProfile.name} (${activeProfile.destination}) for ${targetSlot.time} ${targetSlot.label}.${fbNote}`,
-          messageId,
-          publishedAt,
-          slotId,
-        });
-        showToast(
-          fbCrossPostEnabled && fbPageToken.trim()
-            ? `Published live to WhatsApp Channel & Facebook Page!`
-            : `Published live to ${activeProfile.name}!`,
-        );
-        return;
-      }
+      // WhatsApp is published by hand: the app has no way to send it.
+      if (activeProfile.destinationType === 'whatsapp_channel') return;
 
       let releaseApproved = false;
       let releaseTimestamp = new Date().toISOString();
@@ -1395,87 +1146,11 @@ export default function App() {
                 <FileCheck2 className="h-3.5 w-3.5" />
                 {preserveExactFormatting ? 'Exact Layout: ON' : 'Exact Layout: OFF'}
               </button>
-              <button
-                type="button"
-                onClick={() => setIsFbSetupOpen((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  fbCrossPostEnabled && fbPageToken.trim()
-                    ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
-                    : 'border-[#24354F] bg-[#0D1626] text-[#B5C2D6] hover:text-white'
-                }`}
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                {fbCrossPostEnabled && fbPageToken.trim()
-                  ? 'FB Cross-Post: ON'
-                  : 'Connect Facebook Page'}
-              </button>
               <span className="font-mono text-[11px] text-[#8E9EB5] tabular-nums">
                 {activeProfile.slots.map((s) => s.time).join(' · ')} (CAT)
               </span>
             </div>
           </div>
-
-          {/* Facebook Page Simultaneous Cross-Post Setup Drawer */}
-          {isFbSetupOpen && (
-            <div className="rounded-lg border border-sky-400/35 bg-[#0E1728] p-4 text-xs">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-semibold text-sky-200">
-                    Simultaneous Facebook Page Cross-Posting (Kuvheneka)
-                  </h2>
-                  <p className="text-[11px] text-[#8E9EB5]">
-                    When enabled, clicking Publish sends your formatted bulletin to WhatsApp Channel and automatically strips asterisks to post simultaneously on your Kuvheneka Facebook Page.
-                  </p>
-                </div>
-                <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#F4F1EA]">
-                  <input
-                    type="checkbox"
-                    checked={fbCrossPostEnabled}
-                    onChange={(e) => setFbCrossPostEnabled(e.target.checked)}
-                    className="h-4 w-4 accent-sky-400"
-                  />
-                  Auto-post to Facebook on Publish
-                </label>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-                <div className="sm:col-span-3">
-                  <label className="mb-1 block text-[11px] text-[#8E9EB5]">
-                    Facebook Page ID
-                  </label>
-                  <input
-                    type="text"
-                    value={fbPageId}
-                    onChange={(e) => setFbPageId(e.target.value)}
-                    className="w-full rounded-md border border-[#24354F] bg-[#0B1220] px-2.5 py-1.5 font-mono text-xs text-[#F4F1EA]"
-                  />
-                </div>
-                <div className="sm:col-span-7">
-                  <label className="mb-1 flex items-center gap-1 text-[11px] text-[#8E9EB5]">
-                    <KeyRound className="h-3 w-3 text-sky-300" />
-                    Long-Lived Page Access Token (stored locally in browser)
-                  </label>
-                  <input
-                    type="password"
-                    placeholder="Paste EAAYpkw... Page Access Token"
-                    value={fbPageToken}
-                    onChange={(e) => setFbPageToken(e.target.value)}
-                    className="w-full rounded-md border border-[#24354F] bg-[#0B1220] px-2.5 py-1.5 font-mono text-xs text-[#F4F1EA]"
-                  />
-                </div>
-                <div className="flex items-end sm:col-span-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSaveFbSettings(fbPageId, fbPageToken, fbCrossPostEnabled)
-                    }
-                    className="w-full rounded-md bg-sky-500 px-3 py-1.5 font-semibold text-[#0B1220] hover:bg-sky-400"
-                  >
-                    Save FB
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
         </div>
 
@@ -1555,11 +1230,11 @@ export default function App() {
               isLoading={isGenerating}
               apiError={apiError}
               onCopy={handleCopy}
+              onCopyFacebook={handleCopyFacebook}
               copiedRecently={copiedRecently}
               onRequestPublish={() => setIsPublishModalOpen(true)}
               publishOutcome={publishOutcome}
               onDismissPublishOutcome={() => setPublishOutcome(null)}
-              isConnected={isConnected}
               onOpenSettings={() => setIsSettingsOpen(true)}
               editorialQueue={editorialQueue}
               onCopyQueueItem={async (item) => {
@@ -1605,13 +1280,13 @@ export default function App() {
       />
 
       <PublishModal
+        isConnected={isConnected}
         isOpen={isPublishModalOpen}
         activeProfile={activeProfile}
         authorizedProfiles={authorizedProfiles}
         publicationType={publicationType}
         postText={editedPost}
         slotId={result?.finalSlotId ?? selectedSlotId}
-        isConnected={isConnected}
         checklistEntries={checklistEntries}
         editorSignOff={editorSignOff}
         destinationConfirmed={destinationConfirmed}

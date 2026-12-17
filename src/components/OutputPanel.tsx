@@ -17,7 +17,6 @@ import {
   Minimize2,
   PencilLine,
   RotateCcw,
-  Send,
   Share2,
   ShieldAlert,
   ThumbsUp,
@@ -41,6 +40,7 @@ import {
   validateBeforePublish,
   type AuthorizedDestinationProfile,
 } from '../shared/publishValidation';
+import { formatForFacebook } from '../utils/facebookFormatter';
 import { renderWhatsAppBody } from '../utils/whatsappFormat';
 import { VerificationCard } from './VerificationCard';
 
@@ -69,11 +69,11 @@ interface OutputPanelProps {
   isLoading: boolean;
   apiError: string | null;
   onCopy: () => void;
+  onCopyFacebook: () => void;
   copiedRecently: boolean;
   onRequestPublish: () => void;
   publishOutcome: PublishOutcome | null;
   onDismissPublishOutcome: () => void;
-  isConnected: boolean;
   onOpenSettings: () => void;
   editorialQueue: QueuedEditorialItem[];
   onCopyQueueItem: (item: QueuedEditorialItem) => void;
@@ -90,13 +90,6 @@ const COPILOT_ACTIONS: Array<{
   { id: 'shonglish', label: 'Bilingual Shonglish Polish', icon: Languages },
 ];
 
-function formatPreviewForFacebook(whatsappText: string): string {
-  return whatsappText
-    .replace(/\*([^*\n]+)\*/g, '$1')
-    .replace(/_([^_\n]+)_/g, '$1')
-    .replace(/━+/g, '────────────────────')
-    .trim();
-}
 
 export function OutputPanel({
   activeProfile,
@@ -120,11 +113,11 @@ export function OutputPanel({
   isLoading,
   apiError,
   onCopy,
+  onCopyFacebook,
   copiedRecently,
   onRequestPublish,
   publishOutcome,
   onDismissPublishOutcome,
-  isConnected,
   onOpenSettings,
   editorialQueue,
   onCopyQueueItem,
@@ -138,7 +131,7 @@ export function OutputPanel({
   const advertSlot = getSlotById('adverts', slots);
   const isEdited = Boolean(result && editedPost !== result.formattedPost);
 
-  const facebookFormattedPreview = formatPreviewForFacebook(editedPost);
+  const facebookFormattedPreview = formatForFacebook(editedPost);
   const detectedLinkMatch = facebookFormattedPreview.match(/https?:\/\/[^\s)]+/);
 
   const validation = validateBeforePublish({
@@ -153,13 +146,10 @@ export function OutputPanel({
   });
 
   const requiresWhapiAuth = activeProfile.destinationType === 'whatsapp_channel';
-  const canOpenPublishConfirm =
-    validation.valid && (!requiresWhapiAuth || isConnected);
+  const canOpenPublishConfirm = validation.valid;
 
   const publishButtonLabel =
-    activeProfile.destinationType === 'whatsapp_channel'
-      ? `Publish Directly to ${activeProfile.name}`
-      : activeProfile.destinationType === 'web_github_export'
+    activeProfile.destinationType === 'web_github_export'
         ? `Export Verified Bundle (${activeProfile.name})`
         : `Release to ${activeProfile.name} Queue`;
 
@@ -720,7 +710,8 @@ export function OutputPanel({
                 <button
                   type="button"
                   onClick={onCopy}
-                  disabled={!editedPost.trim()}
+                  disabled={!editedPost.trim() || !validation.valid}
+                  title={validation.errors[0]}
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#304564] bg-[#162338] px-4 py-2.5 text-sm font-semibold text-[#F4F1EA] transition-colors duration-150 hover:border-[#445F87] hover:bg-[#1C2C46] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
                 >
                   {copiedRecently ? (
@@ -731,46 +722,43 @@ export function OutputPanel({
                   ) : (
                     <>
                       <Copy className="h-4 w-4 text-amber-300" aria-hidden="true" />
-                      <span>Copy for WhatsApp Channel</span>
+                      <span>Copy for WhatsApp</span>
                     </>
                   )}
                 </button>
 
-                <button
+                {requiresWhapiAuth ? (
+                  <button
+                    type="button"
+                    onClick={onCopyFacebook}
+                    disabled={!validation.valid}
+                    title={validation.errors[0]}
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-100 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                    <span>Copy for Facebook</span>
+                  </button>
+                ) : (
+                  <button
                   type="button"
                   onClick={onRequestPublish}
                   disabled={!canOpenPublishConfirm}
-                  title={
-                    !validation.valid
-                      ? validation.errors[0]
-                      : requiresWhapiAuth && !isConnected
-                        ? 'Configure Whapi credentials in Channel Settings'
-                        : undefined
-                  }
+                  title={validation.errors[0]}
                   className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-[#051B11] transition-colors duration-150 hover:bg-emerald-400 active:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
                 >
                   {activeProfile.destinationType === 'web_github_export' ? (
                     <Download className="h-4 w-4" aria-hidden="true" />
-                  ) : activeProfile.destinationType === 'editorial_queue' ? (
-                    <Archive className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <Archive className="h-4 w-4" aria-hidden="true" />
                   )}
                   <span className="truncate">{publishButtonLabel}</span>
                 </button>
+                )}
               </div>
 
-              {requiresWhapiAuth && !isConnected && (
-                <p className="mt-2.5 text-center text-xs text-amber-300/90 sm:text-right">
-                  Whapi.Cloud not connected for {activeProfile.name} —{' '}
-                  <button
-                    type="button"
-                    onClick={onOpenSettings}
-                    className="font-semibold underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200"
-                  >
-                    configure Channel Settings
-                  </button>{' '}
-                  to enable direct publishing.
+              {requiresWhapiAuth && (
+                <p className="mt-2.5 text-center text-xs text-[#8E9EB5] sm:text-right">
+                  Nothing is sent from here. Paste into WhatsApp and Facebook yourself.
                 </p>
               )}
             </div>

@@ -46,8 +46,8 @@ const DESTINATION_OPTIONS: Array<{
 }> = [
   {
     id: 'whatsapp_channel',
-    label: 'WhatsApp Channel (Whapi.Cloud)',
-    hint: 'Requires an authorized @newsletter JID and per-profile Whapi API token.',
+    label: 'WhatsApp Channel (manual)',
+    hint: 'You copy approved posts and publish them yourself.',
   },
   {
     id: 'web_github_export',
@@ -267,7 +267,7 @@ export function SettingsModal({
       name: p.name.trim(),
       tagline: p.tagline.trim(),
       destination: p.destination.trim(),
-      whapiToken: p.whapiToken.trim(),
+      whapiToken: '',
       footerSignature: p.footerSignature.trim(),
       slots: p.slots.map((s) => {
         const trimmedTime = s.time.trim();
@@ -348,7 +348,7 @@ export function SettingsModal({
                   const isWorkspaceActive = profile.id === nextActiveId;
                   const isWhapiReady =
                     profile.destinationType === 'whatsapp_channel'
-                      ? Boolean(profile.whapiToken.trim() && WHATSAPP_CHANNEL_JID_PATTERN.test(profile.destination.trim()))
+                      ? WHATSAPP_CHANNEL_JID_PATTERN.test(profile.destination.trim())
                       : Boolean(profile.destination.trim());
                   return (
                     <button
@@ -382,7 +382,7 @@ export function SettingsModal({
                           : profile.destinationType === 'web_github_export'
                             ? 'Web/GitHub Export'
                             : 'Editorial Queue'}{' '}
-                        · {isWhapiReady ? 'Ready' : 'Needs token'}
+                        · {isWhapiReady ? 'Ready' : 'Needs channel ID'}
                       </p>
                       {isWorkspaceActive && (
                         <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
@@ -399,7 +399,7 @@ export function SettingsModal({
                 <div className="flex items-start gap-2">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                   <span>
-                    Profiles and Whapi tokens stay isolated in your browser&apos;s{' '}
+                    Profiles stay in your browser&apos;s{' '}
                     <span className="font-mono text-[#CBD5E1]">localStorage</span>.
                   </span>
                 </div>
@@ -602,57 +602,6 @@ export function SettingsModal({
                   )}
                 </div>
               </div>
-
-              {/* Per-profile Whapi API Token (when destinationType === 'whatsapp_channel') */}
-              {selectedProfile.destinationType === 'whatsapp_channel' && (
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <label
-                      htmlFor="whapi-token-input"
-                      className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]"
-                    >
-                      <KeyRound className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                      <span>Whapi API Token ({selectedProfile.name})</span>
-                    </label>
-                    {selectedProfile.whapiToken && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSelectedProfile((prev) => ({ ...prev, whapiToken: '' }))
-                        }
-                        className="text-[11px] font-medium text-rose-300 hover:text-rose-200"
-                      >
-                        Clear token
-                      </button>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <input
-                      id="whapi-token-input"
-                      type={showToken ? 'text' : 'password'}
-                      value={selectedProfile.whapiToken}
-                      onChange={(e) =>
-                        updateSelectedProfile((prev) => ({
-                          ...prev,
-                          whapiToken: e.target.value,
-                        }))
-                      }
-                      placeholder={`Paste Whapi.Cloud token for ${selectedProfile.name}`}
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] py-2 pl-3.5 pr-11 font-mono text-sm text-[#F4F1EA] placeholder:font-sans placeholder:text-[#586A85] focus:border-amber-400 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowToken((prev) => !prev)}
-                      aria-label={showToken ? 'Hide API token' : 'Show API token'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#8E9EB5] transition-colors hover:text-[#F4F1EA]"
-                    >
-                      {showToken ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {/* Independent 4 Schedule Slots */}
               <div>

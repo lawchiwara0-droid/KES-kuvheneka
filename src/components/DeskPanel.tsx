@@ -39,8 +39,8 @@ export function DeskPanel({ body, slotLabel, blockedReason }: DeskPanelProps) {
     <section className="mt-6 rounded-lg border border-[#24354F] bg-[#0E1728] p-4 text-xs">
       <h2 className="font-semibold text-amber-200">Private desk</h2>
       <p className="mt-1 text-[11px] text-[#8E9EB5]">
-        Opens the draft as a private GitHub issue. Create it, then approve with one label: a timer
-        (test channel) or manual. Nothing is approved until you add a label.
+        Opens the draft as a private GitHub issue. Create it, then add the label <b>approved</b>. Nothing
+        is ever sent automatically.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
