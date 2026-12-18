@@ -110,8 +110,8 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         'Return 6 to 8 distinct angles. Avoid repeating the same idea in different words. Rank them from strongest to weakest editorial opportunity.',
         'For every angle assess audience interest without pretending to have audience analytics. Consider curiosity, recognisable people, conflict, personal impact, money/consequences and likely conversation among Zimbabwean readers. Do not equate controversy or clicks with public importance.',
         'Score audienceInterestScore, distinctivenessScore and feasibilityScore from 1 (low) to 5 (high). Explain each score briefly. editorialPriority must be high, medium or low and must reflect the combined editorial opportunity, not popularity alone.',
-        'Test Kuvheneka's contribution: say what is genuinely different from the supplied coverage, what Kuvheneka could add, and whether a small online newsroom can realistically pursue it. Do not claim other outlets have or have not covered something unless the supplied material establishes that. Phrase unknown competitor coverage as something the editor must check.',
-        'An angle can be interesting but not publishable; evidence discipline overrides audience appeal.'
+        'Test Kuvheneka\'s contribution: say what is genuinely different from the supplied coverage, what Kuvheneka could add, and whether a small online newsroom can realistically pursue it. Do not claim other outlets have or have not covered something unless the supplied material establishes that. Phrase unknown competitor coverage as something the editor must check.',
+        'An angle can be interesting but not publishable; evidence discipline overrides audience appeal.',
         'Evidence discipline is mandatory:',
         '- supported_by_material means the supplied text itself contains evidence relevant to this angle; it does NOT mean independently verified.',
         '- reporting_required means the angle is plausible and worth pursuing, but requires interviews, records or corroboration.',
