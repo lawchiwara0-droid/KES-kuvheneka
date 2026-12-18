@@ -10,6 +10,7 @@ import { PublishModal } from './components/PublishModal';
 import { SettingsModal } from './components/SettingsModal';
 import { Toast } from './components/Toast';
 import { DeskPanel } from './components/DeskPanel';
+import { AngleFinder } from './components/AngleFinder';
 import {
   DEFAULT_CHANNEL_ID,
   DEFAULT_CHANNEL_PROFILES,
@@ -149,6 +150,7 @@ export default function App() {
     loadStoredGeminiApiKey(),
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<'newsroom' | 'angle-finder'>('newsroom');
 
   // Facebook Simultaneous Cross-Posting State
 
@@ -1154,6 +1156,17 @@ export default function App() {
 
         </div>
 
+        <nav aria-label="Newsroom tools" className="mb-6 flex flex-wrap gap-2 border-b border-[#1A273D] pb-4">
+          <button type="button" onClick={() => setActiveWorkspace('newsroom')} aria-current={activeWorkspace === 'newsroom' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'newsroom' ? 'bg-amber-400 text-[#0B1220]' : 'border border-[#2B405D] bg-[#101A2C] text-[#B8C6D8] hover:border-amber-400/50'}`}>
+            Newsroom
+          </button>
+          <button type="button" onClick={() => setActiveWorkspace('angle-finder')} aria-current={activeWorkspace === 'angle-finder' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'angle-finder' ? 'bg-amber-400 text-[#0B1220]' : 'border border-[#2B405D] bg-[#101A2C] text-[#B8C6D8] hover:border-amber-400/50'}`}>
+            <span className="mr-2" aria-hidden="true">◈</span>Angle Finder
+          </button>
+        </nav>
+
+        {activeWorkspace === 'newsroom' ? (
+          <>
         {/* Two-Column Editorial Workspace */}
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-7">
           <div className="flex flex-col lg:col-span-6 [&>section]:flex-1">
@@ -1254,6 +1267,10 @@ export default function App() {
           category={category}
           blockedReason={deskBlockedReason}
         />
+          </>
+        ) : (
+          <AngleFinder apiKey={geminiApiKey} />
+        )}
       </main>
 
       <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#8898B0] sm:px-6 lg:px-8">
