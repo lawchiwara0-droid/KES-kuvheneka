@@ -1251,6 +1251,7 @@ export default function App() {
         <DeskPanel
           body={editedPost}
           slotLabel={deskSlot.shortLabel}
+          category={category}
           blockedReason={deskBlockedReason}
         />
       </main>
