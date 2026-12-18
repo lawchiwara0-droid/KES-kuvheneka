@@ -291,7 +291,7 @@ export function OutputPanel({
           <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#E2DCCF] bg-[#F7F3EB]/70 px-6 py-12 text-center sm:px-10">
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#E2DCCF] bg-white shadow-sm">
               <img
-                src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                src="./assets/kuvheneka-logo.jpg"
                 alt="Kuvheneka — Jobs, News & Notices"
                 width={56}
                 height={56}
@@ -545,7 +545,7 @@ export function OutputPanel({
                   <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
                     <div className="h-8 w-8 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
                       <img
-                        src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                        src="./assets/kuvheneka-logo.jpg"
                         alt={activeProfile.name}
                         width={32}
                         height={32}
@@ -583,7 +583,7 @@ export function OutputPanel({
                       <div className="flex items-center gap-2.5">
                         <div className="h-9 w-9 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
                           <img
-                            src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
+                            src="./assets/kuvheneka-logo.jpg"
                             alt="Kuvheneka Facebook Page"
                             width={36}
                             height={36}

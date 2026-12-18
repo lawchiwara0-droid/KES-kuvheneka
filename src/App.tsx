@@ -1069,6 +1069,14 @@ export default function App() {
       />
 
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <img
+          src="./assets/kuvheneka-banner.jpg"
+          alt="Kuvheneka — Shining a light on jobs, news & opportunities. Zimbabwe, jobs, news, opportunities, community."
+          width={1344}
+          height={495}
+          className="mb-5 h-36 w-full rounded-xl border border-[#E2DCCF] object-cover object-[68%_center] shadow-sm sm:h-72 sm:object-center"
+        />
+
         {/* Editorial Positioning, Principle Banner & Active Channel Switcher */}
         <div className="mb-6 space-y-3 border-b border-[#E2DCCF] pb-4">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">

@@ -9,7 +9,7 @@ interface HeaderProps {
   onOpenSettings: () => void;
 }
 
-const KUVHENEKA_LOGO_SRC = './assets/aistudio/kuvheneka_847bc4a1.jpg';
+const KUVHENEKA_LOGO_SRC = './assets/kuvheneka-logo.jpg';
 
 export function Header({
   activeChannelName,
