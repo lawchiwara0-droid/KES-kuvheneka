@@ -1,0 +1,32 @@
+name: Angle Finder Preview (no live deployment)
+
+on:
+  push:
+    branches: [ angle-finder ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+      - name: TypeScript check
+        run: npm run lint
+      - name: Build preview
+        run: npx vite build --base=/KES-kuvheneka/
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: angle-finder-preview
+          path: dist/
+          retention-days: 7
