@@ -13,6 +13,14 @@ interface StoryAngle {
   reportingNeeded: string[];
   questions: string[];
   possibleHeadline: string;
+  editorialPriority: 'high' | 'medium' | 'low';
+  audienceInterestScore: number;
+  distinctivenessScore: number;
+  feasibilityScore: number;
+  audienceInterestRationale: string;
+  competitorDifference: string;
+  kuvhenekaContribution: string;
+  feasibilityRationale: string;
 }
 
 interface ReportingBrief {
@@ -99,12 +107,17 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         'Do not summarise it and do not merely reword its headline. Challenge its framing and find genuinely different, reportable angles.',
         'Work across people affected, power and accountability, money and incentives, conflict, consequences, public interest, unanswered questions, and follow-up developments.',
         'Recognisable personalities and entertainment controversies are legitimate subjects. Look for meaningful angles without forcing a public-interest justification where none exists.',
-        'Return 6 to 8 distinct angles. Avoid repeating the same idea in different words.',
+        'Return 6 to 8 distinct angles. Avoid repeating the same idea in different words. Rank them from strongest to weakest editorial opportunity.',
+        'For every angle assess audience interest without pretending to have audience analytics. Consider curiosity, recognisable people, conflict, personal impact, money/consequences and likely conversation among Zimbabwean readers. Do not equate controversy or clicks with public importance.',
+        'Score audienceInterestScore, distinctivenessScore and feasibilityScore from 1 (low) to 5 (high). Explain each score briefly. editorialPriority must be high, medium or low and must reflect the combined editorial opportunity, not popularity alone.',
+        'Test Kuvheneka's contribution: say what is genuinely different from the supplied coverage, what Kuvheneka could add, and whether a small online newsroom can realistically pursue it. Do not claim other outlets have or have not covered something unless the supplied material establishes that. Phrase unknown competitor coverage as something the editor must check.',
+        'An angle can be interesting but not publishable; evidence discipline overrides audience appeal.'
         'Evidence discipline is mandatory:',
         '- supported_by_material means the supplied text itself contains evidence relevant to this angle; it does NOT mean independently verified.',
         '- reporting_required means the angle is plausible and worth pursuing, but requires interviews, records or corroboration.',
         '- unsupported_assumption means it rests on an inference not supported by the supplied material. Clearly explain the gap and do not present it as fact.',
         'Never invent facts, quotes, motives, statistics, people, documents or events. Do not assume allegations are true.',
+        'Scores are editorial estimates based only on the supplied material, not real audience research, social analytics or proof of what competitors have published.',
         'For each angle give concrete evidence already present, what further reporting is needed, useful questions, and a possible headline that does not overstate the evidence.',
         '',
         'STORY CATEGORY: ' + category,
@@ -132,7 +145,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
                 maxItems: 8,
                 items: {
                   type: Type.OBJECT,
-                  required: ['title', 'framing', 'whyItMatters', 'evidenceStatus', 'evidenceAvailable', 'reportingNeeded', 'questions', 'possibleHeadline'],
+                  required: ['title', 'framing', 'whyItMatters', 'evidenceStatus', 'evidenceAvailable', 'reportingNeeded', 'questions', 'possibleHeadline', 'editorialPriority', 'audienceInterestScore', 'distinctivenessScore', 'feasibilityScore', 'audienceInterestRationale', 'competitorDifference', 'kuvhenekaContribution', 'feasibilityRationale'],
                   properties: {
                     title: { type: Type.STRING },
                     framing: { type: Type.STRING },
@@ -142,6 +155,14 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
                     reportingNeeded: { type: Type.ARRAY, items: { type: Type.STRING } },
                     questions: { type: Type.ARRAY, items: { type: Type.STRING } },
                     possibleHeadline: { type: Type.STRING },
+                    editorialPriority: { type: Type.STRING, enum: ['high', 'medium', 'low'] },
+                    audienceInterestScore: { type: Type.INTEGER },
+                    distinctivenessScore: { type: Type.INTEGER },
+                    feasibilityScore: { type: Type.INTEGER },
+                    audienceInterestRationale: { type: Type.STRING },
+                    competitorDifference: { type: Type.STRING },
+                    kuvhenekaContribution: { type: Type.STRING },
+                    feasibilityRationale: { type: Type.STRING },
                   },
                 },
               },
@@ -311,7 +332,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">The story, re-examined</p>
               <h3 className="mt-1 font-serif text-xl font-semibold text-[#F4F1EA]">{angles.length} alternative angles</h3>
             </div>
-            <p className="text-xs text-[#8494AA]">AI suggestions are leads, not verified findings.</p>
+            <p className="text-xs text-[#8494AA]">Ranked editorial estimates, not measured audience data or verified findings.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {angles.map((angle, index) => {
@@ -320,11 +341,37 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
               return (
                 <article key={index} className={`rounded-xl border bg-[#121C2E] p-5 ${selected ? 'border-amber-400/70 ring-1 ring-amber-400/20' : 'border-[#24354F]'}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h4 className="font-serif text-lg font-semibold text-[#F4F1EA]">{index + 1}. {angle.title}</h4>
+                    <div>
+                      <h4 className="font-serif text-lg font-semibold text-[#F4F1EA]">{index + 1}. {angle.title}</h4>
+                      <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
+                        angle.editorialPriority === 'high' ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' :
+                        angle.editorialPriority === 'medium' ? 'border-amber-400/40 bg-amber-500/10 text-amber-200' :
+                        'border-slate-400/40 bg-slate-500/10 text-slate-300'
+                      }`}>{angle.editorialPriority} editorial priority</span>
+                    </div>
                     <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${status.className}`}>{status.label}</span>
                   </div>
                   <p className="mt-3 text-sm leading-relaxed text-[#D0D9E6]">{angle.framing}</p>
                   <p className="mt-2 text-xs leading-relaxed text-[#A4B3C8]"><strong className="text-[#E7EDF5]">Why it matters:</strong> {angle.whyItMatters}</p>
+                  <div className="mt-4 rounded-lg border border-[#344763] bg-[#0C1422] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Editorial assessment · AI estimate, not audience data</p>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                      {[
+                        ['Reader interest', angle.audienceInterestScore],
+                        ['Distinctiveness', angle.distinctivenessScore],
+                        ['Practicality', angle.feasibilityScore],
+                      ].map(([label, score]) => (
+                        <div key={label as string} className="rounded-md bg-white/5 p-2">
+                          <p className="text-xl font-bold text-white">{score as number}/5</p>
+                          <p className="text-[10px] text-[#A8B6CA]">{label as string}</p>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Why readers may care:</strong> {angle.audienceInterestRationale}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">What may be different:</strong> {angle.competitorDifference}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Kuvheneka could add:</strong> {angle.kuvhenekaContribution}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Can we pursue it?</strong> {angle.feasibilityRationale}</p>
+                  </div>
                   <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">Evidence in supplied material</p>
