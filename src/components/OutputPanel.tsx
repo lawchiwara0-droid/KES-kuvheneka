@@ -156,31 +156,31 @@ export function OutputPanel({
   return (
     <section
       aria-labelledby="verified-output-heading"
-      className="flex flex-col rounded-xl border border-[#223149] bg-[#121C2E]"
+      className="flex flex-col rounded-xl border border-[#E2DCCF] bg-[#F7F3EB]"
     >
       {/* Panel Masthead */}
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#223149] px-5 py-4 sm:px-7 sm:py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#E2DCCF] px-5 py-4 sm:px-7 sm:py-5">
         <div>
           <h2
             id="verified-output-heading"
-            className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#F4F1EA]"
+            className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#1F2937]"
           >
             Verified Editorial Output &amp; Publisher
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#97A6BC]">
+          <p className="mt-0.5 text-[13px] text-[#374151]">
             Complete human checklist notes, resolve placeholders, and confirm{' '}
-            <strong className="font-medium text-[#CBD5E1]">{activeProfile.name}</strong>{' '}
+            <strong className="font-medium text-[#1F2937]">{activeProfile.name}</strong>{' '}
             before release.
           </p>
         </div>
 
         {finalSlot && !isLoading && (
-          <div className="text-xs text-[#A7B6CB] font-mono tabular-nums whitespace-nowrap">
+          <div className="text-xs text-[#374151] font-mono tabular-nums whitespace-nowrap">
             <span>{finalSlot.time}</span>
-            <span aria-hidden="true" className="mx-1.5 text-[#475569]">
+            <span aria-hidden="true" className="mx-1.5 text-[#6B7280]">
               ·
             </span>
-            <span className="font-sans font-medium text-[#E2E8F0]">
+            <span className="font-sans font-medium text-[#1F2937]">
               {finalSlot.emoji} {finalSlot.shortLabel}
             </span>
           </div>
@@ -195,19 +195,19 @@ export function OutputPanel({
             role={publishOutcome.type === 'error' ? 'alert' : 'status'}
             className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3.5 ${
               publishOutcome.type === 'success'
-                ? 'border-emerald-500/45 bg-emerald-950/45 text-emerald-100'
-                : 'border-rose-500/45 bg-rose-950/45 text-rose-100'
+                ? 'border-emerald-500/45 bg-emerald-50 text-emerald-700'
+                : 'border-rose-500/45 bg-rose-50 text-rose-700'
             }`}
           >
             <div className="flex items-start gap-3 min-w-0">
               {publishOutcome.type === 'success' ? (
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
                   aria-hidden="true"
                 />
               ) : (
                 <XCircle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
                   aria-hidden="true"
                 />
               )}
@@ -221,7 +221,7 @@ export function OutputPanel({
                   {publishOutcome.message}
                 </p>
                 {publishOutcome.type === 'success' && publishOutcome.messageId && (
-                  <p className="mt-1 font-mono text-[11px] text-emerald-300/80 break-all">
+                  <p className="mt-1 font-mono text-[11px] text-emerald-700/80 break-all">
                     Message ID: {publishOutcome.messageId}
                   </p>
                 )}
@@ -242,15 +242,15 @@ export function OutputPanel({
         {apiError && !isLoading && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-950/35 px-4 py-3.5 text-sm text-rose-100"
+            className="flex items-start gap-3 rounded-xl border border-rose-500/40 bg-rose-50 px-4 py-3.5 text-sm text-rose-700"
           >
             <AlertTriangle
-              className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+              className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
               aria-hidden="true"
             />
             <div className="min-w-0">
               <p className="font-semibold">Automated screening failed</p>
-              <p className="mt-0.5 text-[13px] text-rose-200/90 break-words">{apiError}</p>
+              <p className="mt-0.5 text-[13px] text-rose-700/90 break-words">{apiError}</p>
             </div>
           </div>
         )}
@@ -258,28 +258,28 @@ export function OutputPanel({
         {/* Loading Skeleton State */}
         {isLoading && (
           <div className="flex flex-1 flex-col gap-5" aria-busy="true" aria-live="polite">
-            <div className="rounded-xl border border-[#24354F] bg-[#0D1626] p-5 space-y-3">
+            <div className="rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] p-5 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="h-5 w-5 rounded-full bg-amber-500/25 animate-pulse" />
-                <div className="h-4 w-48 rounded bg-[#1F304A] animate-pulse" />
+                <div className="h-4 w-48 rounded bg-[#FFFFFF] animate-pulse" />
               </div>
-              <div className="h-3.5 w-5/6 rounded bg-[#19283F] animate-pulse" />
+              <div className="h-3.5 w-5/6 rounded bg-[#FFFFFF] animate-pulse" />
               <div className="pt-2 grid grid-cols-2 gap-3">
-                <div className="h-9 rounded bg-[#162338] animate-pulse" />
-                <div className="h-9 rounded bg-[#162338] animate-pulse" />
-                <div className="h-9 rounded bg-[#162338] animate-pulse" />
-                <div className="h-9 rounded bg-[#162338] animate-pulse" />
+                <div className="h-9 rounded bg-[#FFFFFF] animate-pulse" />
+                <div className="h-9 rounded bg-[#FFFFFF] animate-pulse" />
+                <div className="h-9 rounded bg-[#FFFFFF] animate-pulse" />
+                <div className="h-9 rounded bg-[#FFFFFF] animate-pulse" />
               </div>
             </div>
 
-            <div className="flex-1 rounded-xl border border-[#24354F] bg-[#0D1626] p-5 space-y-3 min-h-[260px]">
-              <div className="h-4 w-56 rounded bg-[#1F304A] animate-pulse" />
-              <div className="h-3.5 w-full rounded bg-[#17243A] animate-pulse" />
-              <div className="h-3.5 w-11/12 rounded bg-[#17243A] animate-pulse" />
-              <div className="h-3.5 w-3/4 rounded bg-[#17243A] animate-pulse" />
+            <div className="flex-1 rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] p-5 space-y-3 min-h-[260px]">
+              <div className="h-4 w-56 rounded bg-[#FFFFFF] animate-pulse" />
+              <div className="h-3.5 w-full rounded bg-[#FFFFFF] animate-pulse" />
+              <div className="h-3.5 w-11/12 rounded bg-[#FFFFFF] animate-pulse" />
+              <div className="h-3.5 w-3/4 rounded bg-[#FFFFFF] animate-pulse" />
               <div className="pt-3 space-y-2">
-                <div className="h-3.5 w-4/5 rounded bg-[#17243A] animate-pulse" />
-                <div className="h-3.5 w-2/3 rounded bg-[#17243A] animate-pulse" />
+                <div className="h-3.5 w-4/5 rounded bg-[#FFFFFF] animate-pulse" />
+                <div className="h-3.5 w-2/3 rounded bg-[#FFFFFF] animate-pulse" />
               </div>
               <div className="pt-4 h-3 w-44 rounded bg-amber-500/15 animate-pulse" />
             </div>
@@ -288,8 +288,8 @@ export function OutputPanel({
 
         {/* Empty State */}
         {!isLoading && !result && (
-          <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#2A3B57] bg-[#0D1625]/70 px-6 py-12 text-center sm:px-10">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#2B3E5C] bg-white shadow-sm">
+          <div className="flex flex-1 flex-col justify-center rounded-xl border border-dashed border-[#E2DCCF] bg-[#F7F3EB]/70 px-6 py-12 text-center sm:px-10">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-[#E2DCCF] bg-white shadow-sm">
               <img
                 src="./assets/aistudio/kuvheneka_847bc4a1.jpg"
                 alt="Kuvheneka — Jobs, News & Notices"
@@ -299,34 +299,34 @@ export function OutputPanel({
                 className="h-full w-full object-cover"
               />
             </div>
-            <h3 className="font-serif text-xl font-medium text-[#F4F1EA]">
+            <h3 className="font-serif text-xl font-medium text-[#1F2937]">
               Ready for your next dispatch
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#94A4BA]">
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#374151]">
               Paste a draft on the left and click{' '}
-              <span className="font-medium text-[#E2E8F0]">Run Editorial Agent</span>.
+              <span className="font-medium text-[#1F2937]">Run Editorial Agent</span>.
               Automated screening flags risks first; human verification unlocks release.
             </p>
 
-            <ol className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-4 border-t border-[#1F2E46] pt-6 text-left sm:grid-cols-3">
+            <ol className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-4 border-t border-[#E2DCCF] pt-6 text-left sm:grid-cols-3">
               <li>
-                <span className="font-mono text-xs text-amber-400 tabular-nums">01.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Automated Screening</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                <span className="font-mono text-xs text-amber-600 tabular-nums">01.</span>
+                <p className="mt-1 text-xs font-semibold text-[#1F2937]">Automated Screening</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#374151]">
                   Flags EcoCash/InnBucks fee traps, Gmail recruiters, and missing fields.
                 </p>
               </li>
               <li>
-                <span className="font-mono text-xs text-amber-400 tabular-nums">02.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Evidence Checklist</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                <span className="font-mono text-xs text-amber-600 tabular-nums">02.</span>
+                <p className="mt-1 text-xs font-semibold text-[#1F2937]">Evidence Checklist</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#374151]">
                   Requires human checkmarks with primary source notes on every claim.
                 </p>
               </li>
               <li>
-                <span className="font-mono text-xs text-amber-400 tabular-nums">03.</span>
-                <p className="mt-1 text-xs font-semibold text-[#F4F1EA]">Channel Gate</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#8A9BB3]">
+                <span className="font-mono text-xs text-amber-600 tabular-nums">03.</span>
+                <p className="mt-1 text-xs font-semibold text-[#1F2937]">Channel Gate</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#374151]">
                   Blocks release until placeholders are resolved and destination confirmed.
                 </p>
               </li>
@@ -341,17 +341,17 @@ export function OutputPanel({
             {result.reroutedFromNewsSlot && originalSlot && (
               <div
                 role="alert"
-                className="flex items-start gap-3 rounded-xl border border-amber-400/50 bg-amber-500/12 px-4 py-3.5 text-amber-100"
+                className="flex items-start gap-3 rounded-xl border border-amber-400/50 bg-amber-500/12 px-4 py-3.5 text-amber-800"
               >
                 <Megaphone
-                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-300"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-800"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 text-[13px] leading-relaxed">
-                  <p className="font-bold text-amber-200">
+                  <p className="font-bold text-amber-800">
                     Advert Routing Applied — Moved from {originalSlot.time} to {advertSlot.time}
                   </p>
-                  <p className="mt-0.5 text-amber-100/90">
+                  <p className="mt-0.5 text-amber-800/90">
                     You selected{' '}
                     <span className="font-medium">
                       {originalSlot.time} {originalSlot.label}
@@ -360,7 +360,7 @@ export function OutputPanel({
                     <span className="font-semibold">
                       {advertSlot.time} — {advertSlot.emoji} {advertSlot.label}
                     </span>{' '}
-                    with <span className="font-mono text-amber-200">*ADVERT*</span>{' '}
+                    with <span className="font-mono text-amber-800">*ADVERT*</span>{' '}
                     prepended.
                     {result.promotionalReason ? ` Reason: ${result.promotionalReason}` : ''}
                   </p>
@@ -369,8 +369,8 @@ export function OutputPanel({
             )}
 
             {!result.reroutedFromNewsSlot && result.isAdvert && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/8 px-4 py-2.5 text-xs text-amber-200">
-                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-500/8 px-4 py-2.5 text-xs text-amber-800">
+                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" aria-hidden="true" />
                 <span>
                   Scheduled as an advert for <strong className="font-semibold">{advertSlot.time}</strong> with{' '}
                   <span className="font-mono">*ADVERT*</span> prepended.
@@ -393,21 +393,21 @@ export function OutputPanel({
             />
 
             {/* Interactive Editor Co-Pilot Controls */}
-            <div className="rounded-xl border border-[#24354F] bg-[#0D1626] px-4 py-3">
+            <div className="rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] px-4 py-3">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="text-xs font-semibold text-[#C7D3E3]">
+                  <span className="text-xs font-semibold text-[#1F2937]">
                     Editor Co-Pilot Controls
                   </span>
                   <span aria-hidden="true" className="text-xs text-[#3C4F6B]">
                     ·
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-950/35 px-2 py-0.5 text-[11px] font-medium text-emerald-300/95">
-                    <Bot className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700/95">
+                    <Bot className="h-3 w-3 text-emerald-600" aria-hidden="true" />
                     <span>AI Gatekeeper &amp; Desk Agent Active</span>
                   </span>
                 </div>
-                <span className="text-[11px] text-[#7E90A8]">
+                <span className="text-[11px] text-[#4B5563]">
                   1-tap draft refinement
                 </span>
               </div>
@@ -421,12 +421,12 @@ export function OutputPanel({
                       type="button"
                       onClick={() => onRefineDraft(item.id)}
                       disabled={Boolean(refiningAction) || !editedPost.trim()}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2C3F5E] bg-[#142238] px-3 py-1.5 text-xs font-semibold text-[#E8EDF5] transition-colors hover:border-amber-400/50 hover:bg-[#192B47] hover:text-amber-100 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E2DCCF] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#1F2937] transition-colors hover:border-amber-400/50 hover:bg-[#FFFFFF] hover:text-amber-800 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap shrink-0"
                     >
                       {isBusy ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-300" aria-hidden="true" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-800" aria-hidden="true" />
                       ) : (
-                        <Icon className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                        <Icon className="h-3.5 w-3.5 text-amber-800" aria-hidden="true" />
                       )}
                       <span>{item.label}</span>
                     </button>
@@ -434,7 +434,7 @@ export function OutputPanel({
                 })}
               </div>
               {refineError && (
-                <p role="alert" className="mt-2 text-xs text-rose-300">
+                <p role="alert" className="mt-2 text-xs text-rose-700">
                   {refineError}
                 </p>
               )}
@@ -446,7 +446,7 @@ export function OutputPanel({
                 <div
                   role="tablist"
                   aria-label="Post view mode"
-                  className="inline-flex flex-wrap items-center rounded-lg border border-[#24354F] bg-[#0C1422] p-1"
+                  className="inline-flex flex-wrap items-center rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-1"
                 >
                   <button
                     type="button"
@@ -455,8 +455,8 @@ export function OutputPanel({
                     onClick={() => setViewMode('edit')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       viewMode === 'edit'
-                        ? 'bg-[#1D2D46] text-[#F4F1EA]'
-                        : 'text-[#8E9EB5] hover:text-[#F4F1EA]'
+                        ? 'bg-[#FFFFFF] text-[#1F2937]'
+                        : 'text-[#374151] hover:text-[#1F2937]'
                     }`}
                   >
                     <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
@@ -469,8 +469,8 @@ export function OutputPanel({
                     onClick={() => setViewMode('preview')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       viewMode === 'preview'
-                        ? 'bg-[#1D2D46] text-[#F4F1EA]'
-                        : 'text-[#8E9EB5] hover:text-[#F4F1EA]'
+                        ? 'bg-[#FFFFFF] text-[#1F2937]'
+                        : 'text-[#374151] hover:text-[#1F2937]'
                     }`}
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -483,8 +483,8 @@ export function OutputPanel({
                     onClick={() => setViewMode('fb_preview')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                       viewMode === 'fb_preview'
-                        ? 'bg-sky-500/25 text-sky-200'
-                        : 'text-[#8E9EB5] hover:text-sky-200'
+                        ? 'bg-sky-500/25 text-sky-700'
+                        : 'text-[#374151] hover:text-sky-700'
                     }`}
                   >
                     <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -492,13 +492,13 @@ export function OutputPanel({
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2.5 text-xs text-[#8D9DB4] font-mono tabular-nums">
+                <div className="flex items-center gap-2.5 text-xs text-[#374151] font-mono tabular-nums">
                   {isEdited && (
                     <>
                       <button
                         type="button"
                         onClick={onRevertEdits}
-                        className="inline-flex items-center gap-1 font-sans font-medium text-amber-300 hover:text-amber-200 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 font-sans font-medium text-amber-800 hover:text-amber-800 whitespace-nowrap"
                       >
                         <RotateCcw className="h-3 w-3" aria-hidden="true" />
                         <span>Reset edits</span>
@@ -522,26 +522,26 @@ export function OutputPanel({
                     value={editedPost}
                     onChange={(e) => onEditedPostChange(e.target.value)}
                     rows={13}
-                    className={`min-h-[280px] w-full flex-1 resize-y rounded-xl border bg-[#0C1422] px-4 py-4 font-sans text-[14.5px] leading-[1.6] text-[#F4F1EA] transition-colors focus:border-amber-400 focus:outline-none ${
+                    className={`min-h-[280px] w-full flex-1 resize-y rounded-xl border bg-[#F7F3EB] px-4 py-4 font-sans text-[14.5px] leading-[1.6] text-[#1F2937] transition-colors focus:border-amber-400 focus:outline-none ${
                       validation.hasConfirmPlaceholders
                         ? 'border-rose-500/60'
-                        : 'border-[#253650] hover:border-[#334A6C]'
+                        : 'border-[#E2DCCF] hover:border-[#D3CBBA]'
                     }`}
                   />
                   {validation.hasConfirmPlaceholders ? (
-                    <p role="alert" className="mt-1.5 text-xs font-medium text-rose-300">
+                    <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
                       Unresolved <span className="font-mono">[CONFIRM BEFORE PUBLISHING]</span> placeholder detected in draft — replace or remove it before publishing.
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-[#7E8FA8]">
+                    <p className="mt-1.5 text-xs text-[#4B5563]">
                       Editable — make final phrasing tweaks before copying or releasing. Supports WhatsApp{' '}
-                      <span className="font-mono text-[#B7C4D7]">*bold*</span> and{' '}
-                      <span className="font-mono text-[#B7C4D7]">_italic_</span> (automatically cleaned for Facebook).
+                      <span className="font-mono text-[#374151]">*bold*</span> and{' '}
+                      <span className="font-mono text-[#374151]">_italic_</span> (automatically cleaned for Facebook).
                     </p>
                   )}
                 </div>
               ) : viewMode === 'preview' ? (
-                <div className="whatsapp-wallpaper min-h-[280px] flex-1 rounded-xl border border-[#253650] p-4 sm:p-5">
+                <div className="whatsapp-wallpaper min-h-[280px] flex-1 rounded-xl border border-[#E2DCCF] p-4 sm:p-5">
                   <div className="mb-3 flex items-center gap-2.5 border-b border-white/10 pb-2.5">
                     <div className="h-8 w-8 overflow-hidden rounded-full border border-amber-400/40 bg-white shrink-0">
                       <img
@@ -554,10 +554,10 @@ export function OutputPanel({
                       />
                     </div>
                     <div className="min-w-0 leading-tight">
-                      <p className="text-sm font-semibold text-[#F1F5F9]">
+                      <p className="text-sm font-semibold text-[#1F2937]">
                         {activeProfile.name}
                       </p>
-                      <p className="text-[11px] text-[#94A3B8]">
+                      <p className="text-[11px] text-[#374151]">
                         {activeProfile.destinationType === 'whatsapp_channel'
                           ? 'WhatsApp Channel'
                           : activeProfile.destinationType === 'web_github_export'
@@ -568,16 +568,16 @@ export function OutputPanel({
                     </div>
                   </div>
 
-                  <div className="max-w-[92%] rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[14px] text-[#E9EDEF] shadow-md shadow-black/25">
+                  <div className="max-w-[92%] rounded-xl rounded-tl-sm bg-[#FFFFFF] px-4 py-3 text-[14px] text-[#1F2937] shadow-md shadow-black/25">
                     {renderWhatsAppBody(editedPost)}
-                    <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#8696A0] font-mono tabular-nums">
+                    <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#4B5563] font-mono tabular-nums">
                       <span>{finalSlot?.time ?? '13:00'}</span>
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="min-h-[280px] flex-1 rounded-xl border border-[#2D3B4E] bg-[#18191A] p-4 sm:p-5">
-                  <div className="mx-auto max-w-xl rounded-xl border border-[#3E4042] bg-[#242526] shadow-md">
+                <div className="min-h-[280px] flex-1 rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] p-4 sm:p-5">
+                  <div className="mx-auto max-w-xl rounded-xl border border-[#D3CBBA] bg-[#FFFFFF] shadow-md">
                     {/* Facebook Page Post Header */}
                     <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">
                       <div className="flex items-center gap-2.5">
@@ -592,10 +592,10 @@ export function OutputPanel({
                           />
                         </div>
                         <div className="leading-tight">
-                          <p className="text-[14px] font-semibold text-[#E4E6EB]">
+                          <p className="text-[14px] font-semibold text-[#1F2937]">
                             Kuvheneka
                           </p>
-                          <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#B0B3B8]">
+                          <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#374151]">
                             <span>Just now</span>
                             <span>·</span>
                             <Globe className="h-3 w-3" aria-hidden="true" />
@@ -603,20 +603,20 @@ export function OutputPanel({
                           </p>
                         </div>
                       </div>
-                      <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                      <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-700">
                         FB FEED
                       </span>
                     </div>
 
                     {/* Cleaned Facebook Body */}
-                    <div className="whitespace-pre-wrap px-4 pb-3.5 text-[14px] leading-[1.55] text-[#E4E6EB]">
+                    <div className="whitespace-pre-wrap px-4 pb-3.5 text-[14px] leading-[1.55] text-[#1F2937]">
                       {facebookFormattedPreview}
                     </div>
 
                     {/* Link Attachment Card Preview if URL present */}
                     {detectedLinkMatch?.[0] && (
-                      <div className="border-t border-[#3E4042] bg-[#3A3B3C]/60 px-4 py-2.5">
-                        <p className="font-mono text-[10.5px] uppercase tracking-wider text-[#B0B3B8]">
+                      <div className="border-t border-[#D3CBBA] bg-[#EFEAE0]/60 px-4 py-2.5">
+                        <p className="font-mono text-[10.5px] uppercase tracking-wider text-[#374151]">
                           {(() => {
                             try {
                               return new URL(detectedLinkMatch[0]).hostname;
@@ -625,14 +625,14 @@ export function OutputPanel({
                             }
                           })()}
                         </p>
-                        <p className="mt-0.5 truncate text-xs font-semibold text-[#E4E6EB]">
+                        <p className="mt-0.5 truncate text-xs font-semibold text-[#1F2937]">
                           {detectedLinkMatch[0]}
                         </p>
                       </div>
                     )}
 
                     {/* Facebook Action Bar */}
-                    <div className="grid grid-cols-3 border-t border-[#3E4042] px-2 py-1.5 text-xs font-semibold text-[#B0B3B8]">
+                    <div className="grid grid-cols-3 border-t border-[#D3CBBA] px-2 py-1.5 text-xs font-semibold text-[#374151]">
                       <div className="flex items-center justify-center gap-1.5 py-1">
                         <ThumbsUp className="h-3.5 w-3.5" />
                         <span>Like</span>
@@ -652,49 +652,49 @@ export function OutputPanel({
             </div>
 
             {/* Strict Publication Gate & Target Destination Confirmation */}
-            <div className="rounded-xl border border-[#263854] bg-[#0D1626] p-4 space-y-3">
+            <div className="rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Lock
                     className={`h-4 w-4 shrink-0 ${
-                      validation.valid ? 'text-emerald-400' : 'text-amber-400'
+                      validation.valid ? 'text-emerald-600' : 'text-amber-600'
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="text-xs font-semibold text-[#F4F1EA]">
+                  <span className="text-xs font-semibold text-[#1F2937]">
                     Publication Release Gate ({getPublicationTypeById(publicationType).label})
                   </span>
                 </div>
                 <span
                   className={`font-mono text-xs font-semibold tabular-nums ${
-                    validation.valid ? 'text-emerald-300' : 'text-amber-300'
+                    validation.valid ? 'text-emerald-700' : 'text-amber-800'
                   }`}
                 >
                   Editorial Verification: {validation.verifiedCount}/{validation.totalChecklistCount} Verified
                 </span>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#22324B] bg-[#0A111D] p-3 text-xs text-[#E2E8F0]">
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-3 text-xs text-[#1F2937]">
                 <input
                   type="checkbox"
                   checked={destinationConfirmed}
                   onChange={(e) => onDestinationConfirmedChange(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D3CBBA] bg-[#F7F3EB] accent-emerald-500"
                 />
                 <span className="leading-snug">
                   Confirm release destination:{' '}
-                  <strong className="font-semibold text-amber-200">
+                  <strong className="font-semibold text-amber-800">
                     {activeProfile.name}
                   </strong>{' '}
-                  (<span className="font-mono text-[#B9C6D9]">{activeProfile.destination}</span>)
+                  (<span className="font-mono text-[#1F2937]">{activeProfile.destination}</span>)
                 </span>
               </label>
 
               {!validation.valid && (
-                <ul className="space-y-1 text-xs text-rose-200/95">
+                <ul className="space-y-1 text-xs text-rose-700/95">
                   {validation.errors.map((err, idx) => (
                     <li key={`${err.slice(0, 20)}-${idx}`} className="flex items-start gap-1.5">
-                      <span aria-hidden="true" className="text-rose-400">
+                      <span aria-hidden="true" className="text-rose-600">
                         •
                       </span>
                       <span>{err}</span>
@@ -705,23 +705,23 @@ export function OutputPanel({
             </div>
 
             {/* Action Buttons */}
-            <div className="border-t border-[#1E2C42] pt-4">
+            <div className="border-t border-[#E2DCCF] pt-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={onCopy}
                   disabled={!editedPost.trim() || !validation.valid}
                   title={validation.errors[0]}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#304564] bg-[#162338] px-4 py-2.5 text-sm font-semibold text-[#F4F1EA] transition-colors duration-150 hover:border-[#445F87] hover:bg-[#1C2C46] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#D3CBBA] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#1F2937] transition-colors duration-150 hover:border-[#D3CBBA] hover:bg-[#FFFFFF] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
                 >
                   {copiedRecently ? (
                     <>
-                      <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                      <span className="text-emerald-300">Copied!</span>
+                      <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                      <span className="text-emerald-700">Copied!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                      <Copy className="h-4 w-4 text-amber-800" aria-hidden="true" />
                       <span>Copy for WhatsApp</span>
                     </>
                   )}
@@ -733,7 +733,7 @@ export function OutputPanel({
                     onClick={onCopyFacebook}
                     disabled={!validation.valid}
                     title={validation.errors[0]}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-100 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-700 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
                   >
                     <Copy className="h-4 w-4" aria-hidden="true" />
                     <span>Copy for Facebook</span>
@@ -757,7 +757,7 @@ export function OutputPanel({
               </div>
 
               {requiresWhapiAuth && (
-                <p className="mt-2.5 text-center text-xs text-[#8E9EB5] sm:text-right">
+                <p className="mt-2.5 text-center text-xs text-[#374151] sm:text-right">
                   Nothing is sent from here. Paste into WhatsApp and Facebook yourself.
                 </p>
               )}
@@ -767,33 +767,33 @@ export function OutputPanel({
 
         {/* Saved Verified Release Queue (for editorial_queue / web_github_export releases) */}
         {editorialQueue.length > 0 && (
-          <div className="border-t border-[#1E2C42] pt-4">
+          <div className="border-t border-[#E2DCCF] pt-4">
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Archive className="h-4 w-4 text-amber-400" aria-hidden="true" />
-                <h3 className="text-xs font-semibold text-[#F4F1EA]">
+                <Archive className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                <h3 className="text-xs font-semibold text-[#1F2937]">
                   Verified Channel Release Queue ({editorialQueue.length})
                 </h3>
               </div>
-              <span className="text-[11px] text-[#7E90A8]">Stored locally</span>
+              <span className="text-[11px] text-[#4B5563]">Stored locally</span>
             </div>
             <ul className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {editorialQueue.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-[#22324B] bg-[#0D1626] px-3.5 py-2.5 text-xs"
+                  className="flex items-start justify-between gap-3 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-amber-200">{item.channelName}</span>
-                      <span className="text-[#586A85]">·</span>
-                      <span className="font-mono text-[#B8C5D8]">{item.slotLabel}</span>
-                      <span className="text-[#586A85]">·</span>
-                      <span className="font-mono text-emerald-300">
+                      <span className="font-semibold text-amber-800">{item.channelName}</span>
+                      <span className="text-[#4B5563]">·</span>
+                      <span className="font-mono text-[#1F2937]">{item.slotLabel}</span>
+                      <span className="text-[#4B5563]">·</span>
+                      <span className="font-mono text-emerald-700">
                         {item.verifiedCount}/{item.totalChecklistCount} Verified
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[11.5px] text-[#94A4BA]">
+                    <p className="mt-1 line-clamp-2 text-[11.5px] text-[#374151]">
                       {item.body}
                     </p>
                   </div>
@@ -802,7 +802,7 @@ export function OutputPanel({
                       type="button"
                       onClick={() => onCopyQueueItem(item)}
                       aria-label="Copy queued release"
-                      className="rounded p-1.5 text-[#97A8BF] hover:bg-[#1A2840] hover:text-[#F4F1EA]"
+                      className="rounded p-1.5 text-[#374151] hover:bg-[#FFFFFF] hover:text-[#1F2937]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -810,7 +810,7 @@ export function OutputPanel({
                       type="button"
                       onClick={() => onRemoveQueueItem(item.id)}
                       aria-label="Remove queued release"
-                      className="rounded p-1.5 text-[#97A8BF] hover:bg-rose-950/50 hover:text-rose-300"
+                      className="rounded p-1.5 text-[#374151] hover:bg-rose-50 hover:text-rose-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

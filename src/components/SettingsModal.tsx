@@ -299,17 +299,17 @@ export function SettingsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl border border-[#293B57] bg-[#121C2E] shadow-2xl shadow-black/60">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] shadow-2xl shadow-black/60">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#223149] px-6 py-4 shrink-0">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2DCCF] px-6 py-4 shrink-0">
           <div>
             <h2
               id="channel-settings-title"
-              className="font-serif text-xl font-semibold text-[#F4F1EA]"
+              className="font-serif text-xl font-semibold text-[#1F2937]"
             >
               Multi-Channel Profile Manager
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#94A4BA]">
+            <p className="mt-1 text-xs leading-relaxed text-[#374151]">
               Configure independent destinations, schedules, credentials, and footers. Editing one channel never overwrites another.
             </p>
           </div>
@@ -317,7 +317,7 @@ export function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close channel settings"
-            className="rounded-lg p-1.5 text-[#94A4BA] transition-colors hover:bg-[#1B2940] hover:text-[#F4F1EA]"
+            className="rounded-lg p-1.5 text-[#374151] transition-colors hover:bg-[#FFFFFF] hover:text-[#1F2937]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -327,15 +327,15 @@ export function SettingsModal({
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
           <div className="grid flex-1 grid-cols-1 overflow-y-auto md:grid-cols-12">
             {/* Left Profile List */}
-            <aside className="border-b border-[#223149] bg-[#0D1626] p-4 md:col-span-4 md:border-b-0 md:border-r">
+            <aside className="border-b border-[#E2DCCF] bg-[#F7F3EB] p-4 md:col-span-4 md:border-b-0 md:border-r">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#8FA1BA]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#374151]">
                   Saved Profiles ({draftProfiles.length})
                 </span>
                 <button
                   type="button"
                   onClick={handleAddProfile}
-                  className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/20 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/12 px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/20 whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Channel</span>
@@ -361,22 +361,22 @@ export function SettingsModal({
                       }}
                       className={`w-full rounded-lg border px-3.5 py-3 text-left transition-colors ${
                         isEditingThis
-                          ? 'border-amber-400/70 bg-[#17253C]'
-                          : 'border-[#21314B] bg-[#0B1220] hover:border-[#344B70]'
+                          ? 'border-amber-400/70 bg-[#FFFFFF]'
+                          : 'border-[#E2DCCF] bg-[#F7F3EB] hover:border-[#D3CBBA]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-serif text-sm font-semibold text-[#F4F1EA] truncate">
+                        <span className="font-serif text-sm font-semibold text-[#1F2937] truncate">
                           {profile.name || 'Untitled Channel'}
                         </span>
                         {profile.isDefault && (
                           <Star
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400"
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-600"
                             aria-label="Default startup channel"
                           />
                         )}
                       </div>
-                      <p className="mt-1 truncate font-mono text-[11px] text-[#8EA0B8]">
+                      <p className="mt-1 truncate font-mono text-[11px] text-[#374151]">
                         {profile.destinationType === 'whatsapp_channel'
                           ? 'WhatsApp'
                           : profile.destinationType === 'web_github_export'
@@ -385,7 +385,7 @@ export function SettingsModal({
                         · {isWhapiReady ? 'Ready' : 'Needs channel ID'}
                       </p>
                       {isWorkspaceActive && (
-                        <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                        <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                           <Check className="h-3 w-3" aria-hidden="true" />
                           <span>Active in Workspace</span>
                         </p>
@@ -395,18 +395,18 @@ export function SettingsModal({
                 })}
               </div>
 
-              <div className="mt-4 space-y-2 rounded-lg border border-[#1E2D45] bg-[#0B1220] p-3 text-[11.5px] leading-relaxed text-[#8899B1]">
+              <div className="mt-4 space-y-2 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-3 text-[11.5px] leading-relaxed text-[#374151]">
                 <div className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                   <span>
                     Profiles stay in your browser&apos;s{' '}
-                    <span className="font-mono text-[#CBD5E1]">localStorage</span>.
+                    <span className="font-mono text-[#1F2937]">localStorage</span>.
                   </span>
                 </div>
-                <p className="border-t border-[#1A273D] pt-2 text-[11px] text-[#7B8CA6]">
+                <p className="border-t border-[#E2DCCF] pt-2 text-[11px] text-[#4B5563]">
                   Gemini screening runs server-side via{' '}
-                  <span className="font-mono text-[#CBD5E1]">GEMINI_API_KEY</span> in{' '}
-                  <strong className="text-[#CBD5E1]">Settings &gt; Secrets</strong>.
+                  <span className="font-mono text-[#1F2937]">GEMINI_API_KEY</span> in{' '}
+                  <strong className="text-[#1F2937]">Settings &gt; Secrets</strong>.
                 </p>
               </div>
             </aside>
@@ -414,15 +414,15 @@ export function SettingsModal({
             {/* Right Selected Profile Editor */}
             <div className="space-y-5 p-5 sm:p-6 md:col-span-8">
               {/* Top Profile Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#223149] pb-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DCCF] pb-3.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setNextActiveId(selectedProfile.id)}
                     className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       nextActiveId === selectedProfile.id
-                        ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                        : 'border-[#2E4262] bg-[#0D1626] text-[#CBD5E1] hover:border-amber-400/50'
+                        ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-700'
+                        : 'border-[#D3CBBA] bg-[#F7F3EB] text-[#1F2937] hover:border-amber-400/50'
                     }`}
                   >
                     <Radio className="h-3.5 w-3.5" aria-hidden="true" />
@@ -438,12 +438,12 @@ export function SettingsModal({
                     onClick={() => handleSetDefaultProfile(selectedProfile.id)}
                     className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                       selectedProfile.isDefault
-                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                        : 'border-[#2E4262] bg-[#0D1626] text-[#CBD5E1] hover:border-amber-400/50'
+                        ? 'border-amber-400/60 bg-amber-500/15 text-amber-800'
+                        : 'border-[#D3CBBA] bg-[#F7F3EB] text-[#1F2937] hover:border-amber-400/50'
                     }`}
                   >
                     <Star
-                      className={`h-3.5 w-3.5 ${selectedProfile.isDefault ? 'fill-amber-400 text-amber-400' : ''}`}
+                      className={`h-3.5 w-3.5 ${selectedProfile.isDefault ? 'fill-amber-400 text-amber-600' : ''}`}
                       aria-hidden="true"
                     />
                     <span>
@@ -457,7 +457,7 @@ export function SettingsModal({
                     <button
                       type="button"
                       onClick={handleRestoreSelectedBuiltIn}
-                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#97A8BF] hover:bg-[#1A2840] hover:text-[#F4F1EA] whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#FFFFFF] hover:text-[#1F2937] whitespace-nowrap"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Reset Defaults</span>
@@ -467,7 +467,7 @@ export function SettingsModal({
                     <button
                       type="button"
                       onClick={handleDeleteSelectedProfile}
-                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-950/50 hover:text-rose-200 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 hover:text-rose-700 whitespace-nowrap"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Remove</span>
@@ -481,7 +481,7 @@ export function SettingsModal({
                 <div>
                   <label
                     htmlFor="profile-name-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#F4F1EA]"
+                    className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
                   >
                     Channel Name
                   </label>
@@ -496,13 +496,13 @@ export function SettingsModal({
                       }))
                     }
                     placeholder="e.g. Kuvheneka or Lowveld Checkpoint"
-                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3.5 py-2 text-sm text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2 text-sm text-[#1F2937] focus:border-amber-400 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="profile-tagline-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#F4F1EA]"
+                    className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
                   >
                     Editorial Tagline
                   </label>
@@ -517,7 +517,7 @@ export function SettingsModal({
                       }))
                     }
                     placeholder="Short editorial identity line"
-                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3.5 py-2 text-sm text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2 text-sm text-[#1F2937] focus:border-amber-400 focus:outline-none"
                   />
                 </div>
               </div>
@@ -527,9 +527,9 @@ export function SettingsModal({
                 <div>
                   <label
                     htmlFor="profile-destination-type"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]"
+                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1F2937]"
                   >
-                    <Layers className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                    <Layers className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                     <span>Destination Type</span>
                   </label>
                   <select
@@ -549,15 +549,15 @@ export function SettingsModal({
                             : prev.destination,
                       }));
                     }}
-                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3 py-2 text-sm text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3 py-2 text-sm text-[#1F2937] focus:border-amber-400 focus:outline-none"
                   >
                     {DESTINATION_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id} className="bg-[#0B1220]">
+                      <option key={opt.id} value={opt.id} className="bg-[#F7F3EB]">
                         {opt.label}
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1.5 text-[11px] text-[#7E90A8]">
+                  <p className="mt-1.5 text-[11px] text-[#4B5563]">
                     {DESTINATION_OPTIONS.find((o) => o.id === selectedProfile.destinationType)?.hint}
                   </p>
                 </div>
@@ -565,9 +565,9 @@ export function SettingsModal({
                 <div>
                   <label
                     htmlFor="profile-destination-value"
-                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]"
+                    className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#1F2937]"
                   >
-                    <FileOutput className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                    <FileOutput className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                     <span>
                       {selectedProfile.destinationType === 'whatsapp_channel'
                         ? 'WhatsApp Channel ID (@newsletter)'
@@ -592,11 +592,11 @@ export function SettingsModal({
                         : 'lowveld-checkpoint/release-queue'
                     }
                     spellCheck={false}
-                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3.5 py-2 font-mono text-sm text-[#F4F1EA] placeholder:text-[#586A85] focus:border-amber-400 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2 font-mono text-sm text-[#1F2937] placeholder:text-[#4B5563] focus:border-amber-400 focus:outline-none"
                   />
                   {selectedProfile.destinationType === 'whatsapp_channel' && (
-                    <p className="mt-1.5 text-[11px] text-[#7E90A8]">
-                      Restricted to <span className="font-mono text-[#CBD5E1]">@newsletter</span>{' '}
+                    <p className="mt-1.5 text-[11px] text-[#4B5563]">
+                      Restricted to <span className="font-mono text-[#1F2937]">@newsletter</span>{' '}
                       channel JIDs. Direct user or group JIDs are blocked.
                     </p>
                   )}
@@ -605,15 +605,15 @@ export function SettingsModal({
 
               {/* Independent 4 Schedule Slots */}
               <div>
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]">
-                  <Clock className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#1F2937]">
+                  <Clock className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
                   <span>Independent CAT Broadcast Schedule ({selectedProfile.name})</span>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {selectedProfile.slots.map((slot) => (
                     <div
                       key={slot.id}
-                      className="flex items-center gap-2 rounded-lg border border-[#223149] bg-[#0B1220] p-2"
+                      className="flex items-center gap-2 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-2"
                     >
                       <span aria-hidden="true" className="pl-1 text-sm">
                         {slot.emoji}
@@ -627,7 +627,7 @@ export function SettingsModal({
                         }
                         maxLength={5}
                         placeholder="08:00"
-                        className="w-16 rounded border border-[#283B59] bg-[#121C2E] px-2 py-1 text-center font-mono text-xs text-amber-300 focus:border-amber-400 focus:outline-none"
+                        className="w-16 rounded border border-[#E2DCCF] bg-[#F7F3EB] px-2 py-1 text-center font-mono text-xs text-amber-800 focus:border-amber-400 focus:outline-none"
                       />
                       <input
                         type="text"
@@ -636,7 +636,7 @@ export function SettingsModal({
                         onChange={(e) =>
                           updateSelectedSlot(slot.id, { label: e.target.value })
                         }
-                        className="min-w-0 flex-1 rounded border border-[#283B59] bg-[#121C2E] px-2.5 py-1 text-xs text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
+                        className="min-w-0 flex-1 rounded border border-[#E2DCCF] bg-[#F7F3EB] px-2.5 py-1 text-xs text-[#1F2937] focus:border-amber-400 focus:outline-none"
                       />
                     </div>
                   ))}
@@ -647,7 +647,7 @@ export function SettingsModal({
               <div>
                 <label
                   htmlFor="profile-footer-signature"
-                  className="mb-1.5 block text-xs font-semibold text-[#F4F1EA]"
+                  className="mb-1.5 block text-xs font-semibold text-[#1F2937]"
                 >
                   Channel Signature Footer ({selectedProfile.name})
                 </label>
@@ -661,25 +661,25 @@ export function SettingsModal({
                       footerSignature: e.target.value,
                     }))
                   }
-                  className="w-full rounded-lg border border-[#263854] bg-[#0B1220] px-3.5 py-2.5 font-mono text-xs leading-relaxed text-[#F4F1EA] focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2.5 font-mono text-xs leading-relaxed text-[#1F2937] focus:border-amber-400 focus:outline-none"
                 />
               </div>
 
               {/* Optional Browser-Local Gemini Key for Static Hosting (GitHub Pages) */}
-              <div className="rounded-lg border border-[#223149] bg-[#0D1626] p-4">
+              <div className="rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-4">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label
                     htmlFor="gemini-static-key-input"
-                    className="flex items-center gap-1.5 text-xs font-semibold text-[#F4F1EA]"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-[#1F2937]"
                   >
-                    <KeyRound className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+                    <KeyRound className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
                     <span>Gemini API Key (Optional for Static/Offline Hosting)</span>
                   </label>
                   {draftGeminiKey && (
                     <button
                       type="button"
                       onClick={() => setDraftGeminiKey('')}
-                      className="text-[11px] font-medium text-rose-300 hover:text-rose-200"
+                      className="text-[11px] font-medium text-rose-700 hover:text-rose-700"
                     >
                       Clear key
                     </button>
@@ -694,29 +694,29 @@ export function SettingsModal({
                     placeholder="AIza... (only needed on static hosts like GitHub Pages)"
                     autoComplete="off"
                     spellCheck={false}
-                    className="min-h-[42px] w-full rounded-lg border border-[#263854] bg-[#0B1220] py-2 pl-3.5 pr-11 font-mono text-sm text-[#F4F1EA] placeholder:font-sans placeholder:text-[#586A85] focus:border-sky-400 focus:outline-none"
+                    className="min-h-[42px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] py-2 pl-3.5 pr-11 font-mono text-sm text-[#1F2937] placeholder:font-sans placeholder:text-[#4B5563] focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowGeminiKey((prev) => !prev)}
                     aria-label={showGeminiKey ? 'Hide Gemini API key' : 'Show Gemini API key'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#8E9EB5] transition-colors hover:text-[#F4F1EA]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#374151] transition-colors hover:text-[#1F2937]"
                   >
                     {showGeminiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-[#8899B1]">
+                <p className="mt-2 text-[11px] leading-relaxed text-[#374151]">
                   Stored strictly in this browser&apos;s{' '}
-                  <span className="font-mono text-[#CBD5E1]">localStorage</span> and never hardcoded. Used only if the{' '}
-                  <span className="font-mono text-[#CBD5E1]">/api/screen</span> backend is unavailable (such as on GitHub Pages); otherwise, the server uses{' '}
-                  <span className="font-mono text-[#CBD5E1]">GEMINI_API_KEY</span> from Settings &gt; Secrets. If left blank on static hosting, the built-in offline Zimbabwe scam-screening engine runs automatically. Note: browser-stored keys are accessible to scripts running on your browser origin.
+                  <span className="font-mono text-[#1F2937]">localStorage</span> and never hardcoded. Used only if the{' '}
+                  <span className="font-mono text-[#1F2937]">/api/screen</span> backend is unavailable (such as on GitHub Pages); otherwise, the server uses{' '}
+                  <span className="font-mono text-[#1F2937]">GEMINI_API_KEY</span> from Settings &gt; Secrets. If left blank on static hosting, the built-in offline Zimbabwe scam-screening engine runs automatically. Note: browser-stored keys are accessible to scripts running on your browser origin.
                 </p>
               </div>
 
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3.5 py-2.5 text-xs font-medium text-rose-200"
+                  className="rounded-lg border border-rose-500/40 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
                 >
                   {formError}
                 </div>
@@ -725,15 +725,15 @@ export function SettingsModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#223149] bg-[#10192A] px-6 py-4 shrink-0">
-            <p className="text-[11px] text-[#7E90A8]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DCCF] bg-[#F7F3EB] px-6 py-4 shrink-0">
+            <p className="text-[11px] text-[#4B5563]">
               Changes apply to all profiles after clicking Save Profiles.
             </p>
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#2C3F5E] bg-transparent px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-colors hover:bg-[#1A2840] hover:text-[#F4F1EA] whitespace-nowrap"
+                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#E2DCCF] bg-transparent px-4 py-2 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#FFFFFF] hover:text-[#1F2937] whitespace-nowrap"
               >
                 Cancel
               </button>

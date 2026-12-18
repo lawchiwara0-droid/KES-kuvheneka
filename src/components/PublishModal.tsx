@@ -112,17 +112,17 @@ export function PublishModal({
         if (e.target === e.currentTarget && !isPublishing) onClose();
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-xl border border-[#293B57] bg-[#121C2E] shadow-2xl shadow-black/60">
+      <div className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] shadow-2xl shadow-black/60">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#223149] px-6 py-5 shrink-0">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2DCCF] px-6 py-5 shrink-0">
           <div>
             <h2
               id="publish-confirm-title"
-              className="font-serif text-xl font-semibold text-[#F4F1EA]"
+              className="font-serif text-xl font-semibold text-[#1F2937]"
             >
               {modalTitle}
             </h2>
-            <p className="mt-1 text-xs text-[#94A4BA]">
+            <p className="mt-1 text-xs text-[#374151]">
               {activeProfile.destinationType === 'whatsapp_channel'
                 ? `This will immediately send the verified dispatch to ${activeProfile.name} subscribers via Whapi.Cloud.`
                 : activeProfile.destinationType === 'web_github_export'
@@ -135,7 +135,7 @@ export function PublishModal({
             onClick={onClose}
             disabled={isPublishing}
             aria-label="Close confirmation dialog"
-            className="rounded-lg p-1.5 text-[#94A4BA] transition-colors hover:bg-[#1B2940] hover:text-[#F4F1EA] disabled:opacity-40"
+            className="rounded-lg p-1.5 text-[#374151] transition-colors hover:bg-[#FFFFFF] hover:text-[#1F2937] disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
@@ -144,24 +144,24 @@ export function PublishModal({
         {/* Scrollable Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
           {/* Required Confirmation Metadata Summary */}
-          <dl className="grid grid-cols-1 gap-3 border-b border-[#223149] pb-4 text-xs sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-3 border-b border-[#E2DCCF] pb-4 text-xs sm:grid-cols-2">
             <div>
-              <dt className="text-[#8696AE]">Selected Channel</dt>
-              <dd className="mt-1 font-semibold text-[#F4F1EA]">
+              <dt className="text-[#4B5563]">Selected Channel</dt>
+              <dd className="mt-1 font-semibold text-[#1F2937]">
                 {activeProfile.name}
               </dd>
             </div>
             <div>
-              <dt className="text-[#8696AE]">Publication Type</dt>
-              <dd className="mt-1 font-semibold text-amber-200">
+              <dt className="text-[#4B5563]">Publication Type</dt>
+              <dd className="mt-1 font-semibold text-amber-800">
                 {pubMeta.label}
               </dd>
             </div>
             <div>
-              <dt className="text-[#8696AE]">Scheduled Slot</dt>
-              <dd className="mt-1 font-semibold text-[#F4F1EA]">
-                <span className="font-mono text-amber-300 tabular-nums">{slot.time}</span>
-                <span aria-hidden="true" className="mx-1.5 text-[#475569]">
+              <dt className="text-[#4B5563]">Scheduled Slot</dt>
+              <dd className="mt-1 font-semibold text-[#1F2937]">
+                <span className="font-mono text-amber-800 tabular-nums">{slot.time}</span>
+                <span aria-hidden="true" className="mx-1.5 text-[#6B7280]">
                   —
                 </span>
                 <span>
@@ -170,20 +170,20 @@ export function PublishModal({
               </dd>
             </div>
             <div>
-              <dt className="text-[#8696AE]">Target Destination</dt>
-              <dd className="mt-1 font-mono text-[#CBD5E1] break-all">
+              <dt className="text-[#4B5563]">Target Destination</dt>
+              <dd className="mt-1 font-mono text-[#1F2937] break-all">
                 {activeProfile.destination || 'Not set'}
               </dd>
             </div>
           </dl>
 
           {/* Editorial Verification Summary */}
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-4 py-2.5 text-xs">
-            <span className="inline-flex items-center gap-2 font-medium text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/35 bg-emerald-50 px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-2 font-medium text-emerald-700">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               <span>Human Verification &amp; Evidence Audit</span>
             </span>
-            <span className="font-mono font-semibold text-emerald-300 tabular-nums">
+            <span className="font-mono font-semibold text-emerald-700 tabular-nums">
               {validation.verifiedCount}/{validation.totalChecklistCount} Verified
             </span>
           </div>
@@ -192,10 +192,10 @@ export function PublishModal({
           {requiresWhapiAuth && !isConnected && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/45 bg-amber-950/35 px-4 py-3 text-xs text-amber-100"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/45 bg-amber-50 px-4 py-3 text-xs text-amber-800"
             >
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
                 <span>
                   Whapi.Cloud API token is missing for {activeProfile.name}. Add credentials in Channel Settings before publishing.
                 </span>
@@ -215,7 +215,7 @@ export function PublishModal({
           {!validation.valid && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/45 bg-rose-950/35 px-4 py-3 text-xs text-rose-200"
+              className="rounded-lg border border-rose-500/45 bg-rose-50 px-4 py-3 text-xs text-rose-700"
             >
               <p className="font-semibold">Release blocked by Editorial Verification Gate:</p>
               <ul className="mt-1.5 space-y-1">
@@ -227,27 +227,27 @@ export function PublishModal({
           )}
 
           {/* Explicit Destination Confirmation */}
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#263854] bg-[#0B1321] p-3 text-xs text-[#F4F1EA]">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-3 text-xs text-[#1F2937]">
             <input
               type="checkbox"
               checked={destinationConfirmed}
               onChange={(e) => onDestinationConfirmedChange(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D3CBBA] bg-[#F7F3EB] accent-emerald-500"
             />
             <span className="leading-snug">
               I confirm dispatching this <strong>{pubMeta.label}</strong> to{' '}
-              <strong className="text-amber-200">{activeProfile.name}</strong> (
-              <span className="font-mono text-[#CBD5E1]">{activeProfile.destination}</span>).
+              <strong className="text-amber-800">{activeProfile.name}</strong> (
+              <span className="font-mono text-[#1F2937]">{activeProfile.destination}</span>).
             </span>
           </label>
 
           {/* Final Draft Preview */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-[#A7B6CB]">
+            <p className="mb-2 text-xs font-semibold text-[#374151]">
               Final Draft Preview ({postText.length.toLocaleString()} chars)
             </p>
-            <div className="whatsapp-wallpaper max-h-[260px] overflow-y-auto rounded-xl border border-[#24354F] p-4">
-              <div className="rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[13.5px] text-[#E9EDEF]">
+            <div className="whatsapp-wallpaper max-h-[260px] overflow-y-auto rounded-xl border border-[#E2DCCF] p-4">
+              <div className="rounded-xl rounded-tl-sm bg-[#FFFFFF] px-4 py-3 text-[13.5px] text-[#1F2937]">
                 {renderWhatsAppBody(postText)}
               </div>
             </div>
@@ -255,12 +255,12 @@ export function PublishModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#223149] px-6 py-4 shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#E2DCCF] px-6 py-4 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isPublishing}
-            className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#2C3F5E] px-4 py-2 text-sm font-medium text-[#CBD5E1] transition-colors hover:bg-[#1A2840] hover:text-[#F4F1EA] disabled:opacity-40 whitespace-nowrap"
+            className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-[#E2DCCF] px-4 py-2 text-sm font-medium text-[#1F2937] transition-colors hover:bg-[#FFFFFF] hover:text-[#1F2937] disabled:opacity-40 whitespace-nowrap"
           >
             Back to Edit
           </button>

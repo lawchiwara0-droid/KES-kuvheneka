@@ -29,7 +29,7 @@ export function Header({
         : 'Queue Ready';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E2D45] bg-[#0B1220]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b-2 border-amber-500 bg-[#14213D] shadow-md shadow-[#14213D]/20">
       <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Brand Zone: official Kuvheneka logo + editorial display title */}
         <div className="flex items-center gap-3 min-w-0">
@@ -41,7 +41,7 @@ export function Header({
               height={36}
               referrerPolicy="no-referrer"
               onError={() => setLogoFailed(true)}
-              className="h-9 w-9 rounded-lg border border-[#2B3E5C] bg-white object-cover shrink-0"
+              className="h-9 w-9 rounded-lg border border-amber-400/60 bg-white object-cover shrink-0"
             />
           ) : (
             <div
@@ -52,7 +52,8 @@ export function Header({
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="font-serif text-lg sm:text-[1.35rem] font-semibold tracking-[-0.015em] text-[#F4F1EA] truncate whitespace-nowrap">
+            <p className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400 sm:block">Newsroom command desk</p>
+            <h1 className="font-serif text-base sm:text-[1.35rem] font-semibold leading-tight tracking-[-0.015em] text-white sm:truncate sm:whitespace-nowrap">
               Kuvheneka Editorial Studio
             </h1>
           </div>
@@ -63,25 +64,25 @@ export function Header({
           <button
             type="button"
             onClick={onOpenSettings}
-            className="group inline-flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[#263854] bg-[#121D30] px-3.5 py-2 text-sm font-medium text-[#F4F1EA] transition-colors duration-150 hover:border-amber-400/50 hover:bg-[#17253C] whitespace-nowrap shrink-0"
+            className="group inline-flex min-h-[42px] items-center gap-2.5 rounded-lg border border-white/20 bg-white/5 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:border-amber-400/70 hover:bg-white/10 whitespace-nowrap shrink-0"
             aria-label={`Channel Settings — ${activeChannelName} (${statusText})`}
           >
             <Settings2 className="h-4 w-4 text-amber-400 transition-transform duration-150 group-hover:rotate-12" />
             <span className="hidden md:inline">Channel Settings</span>
             <span className="md:hidden">Settings</span>
-            <span className="hidden sm:inline text-xs text-[#7E90A8] font-normal">
+            <span className="hidden sm:inline text-xs text-slate-300 font-normal">
               ({activeChannelName})
             </span>
-            <span className="h-4 w-px bg-[#263854]" aria-hidden="true" />
+            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
             {isConnected ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 whitespace-nowrap">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                <span>{statusText}</span>
+                <span className="hidden sm:inline">{statusText}</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 whitespace-nowrap">
                 <AlertCircle className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                <span>{statusText}</span>
+                <span className="hidden sm:inline">{statusText}</span>
               </span>
             )}
           </button>

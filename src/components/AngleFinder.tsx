@@ -80,15 +80,15 @@ async function generateWithFallback<T>(generate: (model: string) => Promise<T>):
 const statusLabels: Record<EvidenceStatus, { label: string; className: string }> = {
   supported_by_material: {
     label: 'Supported by supplied material',
-    className: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200',
+    className: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-700',
   },
   reporting_required: {
     label: 'Reporting required',
-    className: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
+    className: 'border-amber-400/40 bg-amber-500/10 text-amber-800',
   },
   unsupported_assumption: {
     label: 'Unsupported assumption',
-    className: 'border-rose-400/40 bg-rose-500/10 text-rose-200',
+    className: 'border-rose-400/40 bg-rose-500/10 text-rose-700',
   },
 };
 
@@ -110,7 +110,7 @@ function parseResponse<T>(text: string | undefined): T {
 
 function ErrorMessage({ children }: { children: string }) {
   return (
-    <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+    <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-700">
       {children}
     </div>
   );
@@ -316,42 +316,42 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
 
   return (
     <section className="space-y-6">
-      <div className="rounded-xl border border-[#24354F] bg-[#121C2E] p-5 sm:p-7">
+      <div className="rounded-xl border border-[#E2DCCF] bg-[#F7F3EB] p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-amber-300">
+            <div className="flex items-center gap-2 text-amber-800">
               <Compass className="h-5 w-5" />
               <span className="text-xs font-bold uppercase tracking-[0.16em]">Newsroom intelligence</span>
             </div>
-            <h2 className="mt-2 font-serif text-2xl font-semibold text-[#F4F1EA]">Angle Finder</h2>
-            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#A8B6CA]">
+            <h2 className="mt-2 font-serif text-2xl font-semibold text-[#1F2937]">Angle Finder</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#374151]">
               Don't just repeat the story. Challenge its framing, find other reportable angles, and identify the evidence needed to pursue them.
             </p>
           </div>
-          <span className="rounded-full border border-[#344763] bg-[#0C1422] px-3 py-1 text-xs text-[#A8B6CA]">Editor-led · AI-assisted</span>
+          <span className="rounded-full border border-[#D3CBBA] bg-[#F7F3EB] px-3 py-1 text-xs text-[#374151]">Editor-led · AI-assisted</span>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium text-[#D8E0EB]">
+          <label className="text-sm font-medium text-[#1F2937]">
             Story category
-            <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white">
+            <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D3CBBA] bg-[#F7F3EB] px-3 text-sm text-[#14213D]">
               {categories.map(item => <option key={item}>{item}</option>)}
             </select>
           </label>
-          <label className="text-sm font-medium text-[#D8E0EB]">
+          <label className="text-sm font-medium text-[#1F2937]">
             Source / publication
-            <input value={source} onChange={e => setSource(e.target.value)} placeholder="e.g. NewsDay, GZU Facebook page, X post" maxLength={500} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white placeholder:text-[#687991]" />
+            <input value={source} onChange={e => setSource(e.target.value)} placeholder="e.g. NewsDay, GZU Facebook page, X post" maxLength={500} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D3CBBA] bg-[#F7F3EB] px-3 text-sm text-[#14213D] placeholder:text-[#4B5563]" />
           </label>
-          <label className="text-sm font-medium text-[#D8E0EB] sm:col-span-2">
+          <label className="text-sm font-medium text-[#1F2937] sm:col-span-2">
             Publication date (if known)
-            <input value={date} onChange={e => setDate(e.target.value)} placeholder="e.g. 18 December 2026" maxLength={100} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white placeholder:text-[#687991]" />
+            <input value={date} onChange={e => setDate(e.target.value)} placeholder="e.g. 18 December 2026" maxLength={100} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#D3CBBA] bg-[#F7F3EB] px-3 text-sm text-[#14213D] placeholder:text-[#4B5563]" />
           </label>
         </div>
 
-        <label className="mt-4 block text-sm font-medium text-[#D8E0EB]">
+        <label className="mt-4 block text-sm font-medium text-[#1F2937]">
           Paste the story, article, post or notes
-          <textarea value={story} onChange={e => setStory(e.target.value)} rows={9} maxLength={25000} placeholder="Paste the full story or the material you want KES to challenge..." className="mt-1.5 w-full resize-y rounded-lg border border-[#344763] bg-[#0C1422] px-4 py-3 text-sm leading-relaxed text-white placeholder:text-[#687991]" />
-          <span className="mt-1 block text-right text-[11px] text-[#7789A2]">{story.length.toLocaleString()} / 25,000 characters</span>
+          <textarea value={story} onChange={e => setStory(e.target.value)} rows={9} maxLength={25000} placeholder="Paste the full story or the material you want KES to challenge..." className="mt-1.5 w-full resize-y rounded-lg border border-[#D3CBBA] bg-[#F7F3EB] px-4 py-3 text-sm leading-relaxed text-[#14213D] placeholder:text-[#4B5563]" />
+          <span className="mt-1 block text-right text-[11px] text-[#4B5563]">{story.length.toLocaleString()} / 25,000 characters</span>
         </label>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -359,7 +359,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
             {busy === 'angles' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {busy === 'angles' ? 'Finding angles…' : 'Find alternative angles'}
           </button>
-          <span className="text-xs text-[#8494AA]">Uses the Gemini key saved in Channel Settings.</span>
+          <span className="text-xs text-[#4B5563]">Uses the Gemini key saved in Channel Settings.</span>
         </div>
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </div>
@@ -368,32 +368,32 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">The story, re-examined</p>
-              <h3 className="mt-1 font-serif text-xl font-semibold text-[#F4F1EA]">{angles.length} alternative angles</h3>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">The story, re-examined</p>
+              <h3 className="mt-1 font-serif text-xl font-semibold text-[#1F2937]">{angles.length} alternative angles</h3>
             </div>
-            <p className="text-xs text-[#8494AA]">Ranked editorial estimates, not measured audience data or verified findings.</p>
+            <p className="text-xs text-[#4B5563]">Ranked editorial estimates, not measured audience data or verified findings.</p>
           </div>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {angles.map((angle, index) => {
               const status = statusLabels[angle.evidenceStatus] ?? statusLabels.reporting_required;
               const selected = selectedIndex === index;
               return (
-                <article key={index} className={`rounded-xl border bg-[#121C2E] p-5 ${selected ? 'border-amber-400/70 ring-1 ring-amber-400/20' : 'border-[#24354F]'}`}>
+                <article key={index} className={`rounded-xl border bg-[#F7F3EB] p-5 ${selected ? 'border-amber-400/70 ring-1 ring-amber-400/20' : 'border-[#E2DCCF]'}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-serif text-lg font-semibold text-[#F4F1EA]">{index + 1}. {angle.title}</h4>
+                      <h4 className="font-serif text-lg font-semibold text-[#1F2937]">{index + 1}. {angle.title}</h4>
                       <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${
-                        angle.editorialPriority === 'high' ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' :
-                        angle.editorialPriority === 'medium' ? 'border-amber-400/40 bg-amber-500/10 text-amber-200' :
+                        angle.editorialPriority === 'high' ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-700' :
+                        angle.editorialPriority === 'medium' ? 'border-amber-400/40 bg-amber-500/10 text-amber-800' :
                         'border-slate-400/40 bg-slate-500/10 text-slate-300'
                       }`}>{angle.editorialPriority} editorial priority</span>
                     </div>
                     <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${status.className}`}>{status.label}</span>
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-[#D0D9E6]">{angle.framing}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#A4B3C8]"><strong className="text-[#E7EDF5]">Why it matters:</strong> {angle.whyItMatters}</p>
-                  <div className="mt-4 rounded-lg border border-[#344763] bg-[#0C1422] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Editorial assessment · AI estimate, not audience data</p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#1F2937]">{angle.framing}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#374151]"><strong className="text-[#1F2937]">Why it matters:</strong> {angle.whyItMatters}</p>
+                  <div className="mt-4 rounded-lg border border-[#D3CBBA] bg-[#F7F3EB] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Editorial assessment · AI estimate, not audience data</p>
                     <div className="mt-2 grid grid-cols-3 gap-2 text-center">
                       {[
                         ['Reader interest', angle.audienceInterestScore],
@@ -401,36 +401,36 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
                         ['Practicality', angle.feasibilityScore],
                       ].map(([label, score]) => (
                         <div key={label as string} className="rounded-md bg-white/5 p-2">
-                          <p className="text-xl font-bold text-white">{score as number}/5</p>
-                          <p className="text-[10px] text-[#A8B6CA]">{label as string}</p>
+                          <p className="text-xl font-bold text-[#14213D]">{score as number}/5</p>
+                          <p className="text-[10px] text-[#374151]">{label as string}</p>
                         </div>
                       ))}
                     </div>
-                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Why readers may care:</strong> {angle.audienceInterestRationale}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">What may be different:</strong> {angle.competitorDifference}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Kuvheneka could add:</strong> {angle.kuvhenekaContribution}</p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#C1CDDC]"><strong className="text-white">Can we pursue it?</strong> {angle.feasibilityRationale}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#1F2937]"><strong className="text-[#14213D]">Why readers may care:</strong> {angle.audienceInterestRationale}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#1F2937]"><strong className="text-[#14213D]">What may be different:</strong> {angle.competitorDifference}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#1F2937]"><strong className="text-[#14213D]">Kuvheneka could add:</strong> {angle.kuvhenekaContribution}</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#1F2937]"><strong className="text-[#14213D]">Can we pursue it?</strong> {angle.feasibilityRationale}</p>
                   </div>
                   <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">Evidence in supplied material</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#B8C6D8]">{angle.evidenceAvailable.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Evidence in supplied material</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#1F2937]">{angle.evidenceAvailable.map((item, i) => <li key={i}>{item}</li>)}</ul>
                     </div>
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-300">What needs reporting</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#B8C6D8]">{angle.reportingNeeded.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800">What needs reporting</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#1F2937]">{angle.reportingNeeded.map((item, i) => <li key={i}>{item}</li>)}</ul>
                     </div>
                   </div>
-                  <div className="mt-3 rounded-lg bg-[#0C1422] p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#8FA1BA]">Possible headline</p>
-                    <p className="mt-1 text-sm font-semibold text-[#F4F1EA]">{angle.possibleHeadline}</p>
+                  <div className="mt-3 rounded-lg bg-[#F7F3EB] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#374151]">Possible headline</p>
+                    <p className="mt-1 text-sm font-semibold text-[#1F2937]">{angle.possibleHeadline}</p>
                   </div>
-                  <button type="button" onClick={() => developAngle(index)} disabled={busy !== null} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/50 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40">
+                  <button type="button" onClick={() => developAngle(index)} disabled={busy !== null} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40">
                     {busy === 'brief' && selected ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                     Develop reporting brief
                   </button>
-                  {angle.evidenceStatus === 'unsupported_assumption' && <p className="mt-2 text-[11px] text-rose-200">This can be developed as a verification lead only. The premise must be tested before it becomes a story.</p>}
-                  {angle.questions.length > 0 && <details className="mt-3 text-xs text-[#AAB8CB]"><summary className="cursor-pointer font-semibold text-[#C5D1E0]">Questions to investigate ({angle.questions.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4">{angle.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></details>}
+                  {angle.evidenceStatus === 'unsupported_assumption' && <p className="mt-2 text-[11px] text-rose-700">This can be developed as a verification lead only. The premise must be tested before it becomes a story.</p>}
+                  {angle.questions.length > 0 && <details className="mt-3 text-xs text-[#374151]"><summary className="cursor-pointer font-semibold text-[#1F2937]">Questions to investigate ({angle.questions.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4">{angle.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></details>}
                 </article>
               );
             })}
@@ -439,18 +439,18 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
       )}
 
       {brief && (
-        <section className="rounded-xl border border-emerald-400/30 bg-[#101C2C] p-5 sm:p-7">
+        <section className="rounded-xl border border-emerald-400/30 bg-[#F7F3EB] p-5 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-emerald-300"><CheckCircle2 className="h-4 w-4" /><span className="text-xs font-bold uppercase tracking-[0.14em]">Selected angle developed</span></div>
-              <h3 className="mt-2 font-serif text-xl font-semibold text-white">{brief.angleTitle}</h3>
+              <div className="flex items-center gap-2 text-emerald-700"><CheckCircle2 className="h-4 w-4" /><span className="text-xs font-bold uppercase tracking-[0.14em]">Selected angle developed</span></div>
+              <h3 className="mt-2 font-serif text-xl font-semibold text-[#14213D]">{brief.angleTitle}</h3>
             </div>
-            <button type="button" onClick={copyBrief} className="inline-flex items-center gap-2 rounded-lg border border-[#3B536F] px-3 py-2 text-xs font-semibold text-[#D9E3F0] hover:bg-white/5"><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy reporting brief'}</button>
+            <button type="button" onClick={copyBrief} className="inline-flex items-center gap-2 rounded-lg border border-[#D3CBBA] px-3 py-2 text-xs font-semibold text-[#1F2937] hover:bg-white/5"><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy reporting brief'}</button>
           </div>
           <div className="mt-5 rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-300">Central reporting question</p>
-            <p className="mt-1 text-base font-semibold text-white">{brief.centralQuestion}</p>
-            <p className="mt-2 text-sm leading-relaxed text-[#B9C8D9]">{brief.editorialCase}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Central reporting question</p>
+            <p className="mt-1 text-base font-semibold text-[#14213D]">{brief.centralQuestion}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#1F2937]">{brief.editorialCase}</p>
           </div>
           <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
             {[
@@ -461,21 +461,21 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
               ['Verification risks', brief.verificationRisks],
               ['Claims to avoid', brief.whatNotToClaim],
             ].map(([heading, items]) => (
-              <div key={heading as string} className="rounded-lg border border-[#2B405D] bg-[#0D1727] p-4">
-                <h4 className="text-sm font-semibold text-[#E5ECF5]">{heading as string}</h4>
-                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#B8C6D8]">{(items as string[]).map((item, i) => <li key={i}>{item}</li>)}</ul>
+              <div key={heading as string} className="rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-4">
+                <h4 className="text-sm font-semibold text-[#1F2937]">{heading as string}</h4>
+                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#1F2937]">{(items as string[]).map((item, i) => <li key={i}>{item}</li>)}</ul>
               </div>
             ))}
           </div>
-          <div className="mt-4 rounded-lg bg-[#0C1422] p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Possible headline — not publication-ready</p>
-            <p className="mt-1 font-semibold text-white">{brief.possibleHeadline}</p>
+          <div className="mt-4 rounded-lg bg-[#F7F3EB] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Possible headline — not publication-ready</p>
+            <p className="mt-1 font-semibold text-[#14213D]">{brief.possibleHeadline}</p>
           </div>
         </section>
       )}
 
-      <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-[#B7C5D7]">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+      <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-[#374151]">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
         Angle Finder proposes reporting leads. It does not search the web, contact sources, verify claims or establish truth. The editor must do those things before publication.
       </div>
     </section>

@@ -54,27 +54,27 @@ const STATUS_STYLE: Record<
 > = {
   pass: {
     label: 'Screening Clear (Verify Source)',
-    container: 'border-emerald-500/35 bg-emerald-950/25',
-    headerText: 'text-emerald-200',
+    container: 'border-emerald-500/35 bg-emerald-50',
+    headerText: 'text-emerald-700',
     divider: 'border-emerald-500/20',
     icon: CheckCircle2,
-    iconColor: 'text-emerald-400',
+    iconColor: 'text-emerald-600',
   },
   warning: {
     label: 'Screening Warnings (Review Required)',
-    container: 'border-amber-500/40 bg-amber-950/25',
-    headerText: 'text-amber-200',
+    container: 'border-amber-500/40 bg-amber-50',
+    headerText: 'text-amber-800',
     divider: 'border-amber-500/20',
     icon: AlertTriangle,
-    iconColor: 'text-amber-400',
+    iconColor: 'text-amber-600',
   },
   missing_info: {
     label: 'Incomplete Details (Review Required)',
-    container: 'border-rose-500/40 bg-rose-950/25',
-    headerText: 'text-rose-200',
+    container: 'border-rose-500/40 bg-rose-50',
+    headerText: 'text-rose-700',
     divider: 'border-rose-500/20',
     icon: AlertOctagon,
-    iconColor: 'text-rose-400',
+    iconColor: 'text-rose-600',
   },
 };
 
@@ -89,21 +89,21 @@ const SCAM_RISK_STYLE: Record<
 > = {
   low_risk: {
     label: 'Automated Screening: No Scam Flags Detected (Verify Primary Source)',
-    textClass: 'text-emerald-300',
+    textClass: 'text-emerald-700',
     icon: ShieldCheck,
-    iconColor: 'text-emerald-400',
+    iconColor: 'text-emerald-600',
   },
   verify_source: {
     label: 'Automated Screening: Verify Primary Source',
-    textClass: 'text-amber-300',
+    textClass: 'text-amber-800',
     icon: AlertTriangle,
-    iconColor: 'text-amber-400',
+    iconColor: 'text-amber-600',
   },
   high_scam_alert: {
     label: 'Automated Screening: High Scam Alert (Review Required)',
-    textClass: 'text-rose-300',
+    textClass: 'text-rose-700',
     icon: ShieldAlert,
-    iconColor: 'text-rose-400',
+    iconColor: 'text-rose-600',
   },
 };
 
@@ -160,34 +160,34 @@ export function VerificationCard({
             <span className={`text-sm font-bold tracking-tight ${theme.headerText}`}>
               {theme.label}
             </span>
-            <span aria-hidden="true" className="text-xs text-[#64748B]">
+            <span aria-hidden="true" className="text-xs text-[#4B5563]">
               ·
             </span>
-            <span className="text-xs font-medium text-[#CBD5E1]">
+            <span className="text-xs font-medium text-[#1F2937]">
               {pubMeta.label}
             </span>
             {result.engineMode === 'offline' && (
               <>
-                <span aria-hidden="true" className="text-xs text-[#64748B]">
+                <span aria-hidden="true" className="text-xs text-[#4B5563]">
                   ·
                 </span>
-                <span className="text-xs font-mono text-amber-300">Offline Rule Screening</span>
+                <span className="text-xs font-mono text-amber-800">Offline Rule Screening</span>
               </>
             )}
             {result.engineMode === 'browser_gemini' && (
               <>
-                <span aria-hidden="true" className="text-xs text-[#64748B]">
+                <span aria-hidden="true" className="text-xs text-[#4B5563]">
                   ·
                 </span>
-                <span className="text-xs font-mono text-sky-300">Browser Gemini (Static Host)</span>
+                <span className="text-xs font-mono text-sky-700">Browser Gemini (Static Host)</span>
               </>
             )}
             {result.requiredFieldsCheck.length > 0 && (
               <>
-                <span aria-hidden="true" className="text-xs text-[#64748B]">
+                <span aria-hidden="true" className="text-xs text-[#4B5563]">
                   ·
                 </span>
-                <span className="text-xs text-[#CBD5E1] font-mono tabular-nums">
+                <span className="text-xs text-[#1F2937] font-mono tabular-nums">
                   {missingCount === 0
                     ? `All ${result.requiredFieldsCheck.length} fields detected`
                     : `${missingCount} of ${result.requiredFieldsCheck.length} fields missing`}
@@ -195,7 +195,7 @@ export function VerificationCard({
               </>
             )}
           </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-[#E2E8F0]">
+          <p className="mt-1 text-[13px] leading-relaxed text-[#1F2937]">
             {result.statusSummary}
           </p>
         </div>
@@ -210,7 +210,7 @@ export function VerificationCard({
               {riskTheme.label}
             </span>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#CBD5E1]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#1F2937]">
             {result.scamRiskReason}
           </p>
           {result.scamRedFlags.length > 0 && (
@@ -218,9 +218,9 @@ export function VerificationCard({
               {result.scamRedFlags.map((flag, idx) => (
                 <li
                   key={`${flag.slice(0, 20)}-${idx}`}
-                  className="flex items-start gap-1.5 text-xs leading-snug text-rose-200"
+                  className="flex items-start gap-1.5 text-xs leading-snug text-rose-700"
                 >
-                  <span aria-hidden="true" className="mt-0.5 text-rose-400">
+                  <span aria-hidden="true" className="mt-0.5 text-rose-600">
                     •
                   </span>
                   <span>{flag}</span>
@@ -232,22 +232,22 @@ export function VerificationCard({
 
         <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <span className="text-xs font-semibold text-[#B9C6D9]">
+            <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <span className="text-xs font-semibold text-[#1F2937]">
               Recommended CAT Slot:
             </span>
           </div>
-          <p className="mt-1 text-xs font-bold text-amber-200 font-mono tabular-nums">
+          <p className="mt-1 text-xs font-bold text-amber-800 font-mono tabular-nums">
             {recommendedSlot.time} {recommendedSlot.emoji} {recommendedSlot.label}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[#CBD5E1]">
+          <p className="mt-0.5 text-xs leading-relaxed text-[#1F2937]">
             {result.recommendedSlotReason}
           </p>
           {canApplySlot && (
             <button
               type="button"
               onClick={() => onApplyRecommendedSlot(result.recommendedSlotId)}
-              className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/25 whitespace-nowrap"
+              className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-500/25 whitespace-nowrap"
             >
               Switch slot to {recommendedSlot.time} {recommendedSlot.shortLabel}
             </button>
@@ -258,7 +258,7 @@ export function VerificationCard({
       {/* Required Fields Check */}
       {result.requiredFieldsCheck.length > 0 && (
         <div className={`border-t ${theme.divider} px-4 py-3.5 sm:px-5`}>
-          <h3 className="mb-2.5 text-xs font-semibold text-[#B9C6D9]">
+          <h3 className="mb-2.5 text-xs font-semibold text-[#1F2937]">
             Automated Detail Screening
           </h3>
           <dl className="grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
@@ -266,24 +266,24 @@ export function VerificationCard({
               <div key={item.field} className="flex items-start gap-2 text-[13px]">
                 {item.present ? (
                   <Check
-                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
                     aria-label="Detected"
                   />
                 ) : (
                   <X
-                    className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
                     aria-label="Missing"
                   />
                 )}
                 <div className="min-w-0">
                   <dt
                     className={`font-semibold leading-snug ${
-                      item.present ? 'text-[#F4F1EA]' : 'text-rose-200'
+                      item.present ? 'text-[#1F2937]' : 'text-rose-700'
                     }`}
                   >
                     {item.field}
                   </dt>
-                  <dd className="text-xs leading-snug text-[#A7B5C9] break-words">
+                  <dd className="text-xs leading-snug text-[#374151] break-words">
                     {item.valueOrNote}
                   </dd>
                 </div>
@@ -296,7 +296,7 @@ export function VerificationCard({
       {/* Screening Warnings & Flags */}
       {result.editorialFlags.length > 0 && (
         <div className={`border-t ${theme.divider} px-4 py-3.5 sm:px-5`}>
-          <h3 className="mb-2 text-xs font-semibold text-[#B9C6D9]">
+          <h3 className="mb-2 text-xs font-semibold text-[#1F2937]">
             Screening Warnings Requiring Human Review
           </h3>
           <ul className="space-y-2">
@@ -307,17 +307,17 @@ export function VerificationCard({
                 <li key={`${flag.label}-${idx}`} className="flex items-start gap-2 text-[13px]">
                   {isCritical ? (
                     <AlertOctagon
-                      className="mt-0.5 h-4 w-4 shrink-0 text-rose-400"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
                       aria-hidden="true"
                     />
                   ) : isWarning ? (
                     <AlertTriangle
-                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
                       aria-hidden="true"
                     />
                   ) : (
                     <Info
-                      className="mt-0.5 h-4 w-4 shrink-0 text-sky-300"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-sky-700"
                       aria-hidden="true"
                     />
                   )}
@@ -325,18 +325,18 @@ export function VerificationCard({
                     <span
                       className={`font-semibold ${
                         isCritical
-                          ? 'text-rose-200'
+                          ? 'text-rose-700'
                           : isWarning
-                            ? 'text-amber-200'
-                            : 'text-sky-200'
+                            ? 'text-amber-800'
+                            : 'text-sky-700'
                       }`}
                     >
                       {flag.label}
                     </span>
-                    <span aria-hidden="true" className="mx-1.5 text-[#64748B]">
+                    <span aria-hidden="true" className="mx-1.5 text-[#4B5563]">
                       —
                     </span>
-                    <span className="text-[#CBD5E1]">{flag.detail}</span>
+                    <span className="text-[#1F2937]">{flag.detail}</span>
                   </div>
                 </li>
               );
@@ -350,23 +350,23 @@ export function VerificationCard({
         <div className={`border-t ${theme.divider} px-4 py-4 sm:px-5`}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ClipboardCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-[#F4F1EA]">
+              <ClipboardCheck className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              <h3 className="text-xs font-semibold text-[#1F2937]">
                 Human Verification Checklist (Mandatory Evidence Notes)
               </h3>
             </div>
             <span
               className={`rounded-md border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                 allVerified
-                  ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-300'
-                  : 'border-amber-500/40 bg-amber-950/40 text-amber-200'
+                  ? 'border-emerald-500/40 bg-emerald-50 text-emerald-700'
+                  : 'border-amber-500/40 bg-amber-50 text-amber-800'
               }`}
             >
               Editorial Verification: {verifiedCount}/{totalFacts} Verified
             </span>
           </div>
 
-          <p className="mb-3 text-[11.5px] leading-relaxed text-[#95A6BD]">
+          <p className="mb-3 text-[11.5px] leading-relaxed text-[#374151]">
             Each item requires your manual confirmation checkbox AND an evidence/source reference note before publication is unlocked.
           </p>
 
@@ -379,8 +379,8 @@ export function VerificationCard({
                   key={`${item.claim.slice(0, 24)}-${idx}`}
                   className={`rounded-lg border p-3 transition-colors ${
                     itemVerified
-                      ? 'border-emerald-500/35 bg-emerald-950/20'
-                      : 'border-[#253650] bg-[#0B1321]/80'
+                      ? 'border-emerald-500/35 bg-emerald-50'
+                      : 'border-[#E2DCCF] bg-[#F7F3EB]/80'
                   }`}
                 >
                   <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
@@ -390,18 +390,18 @@ export function VerificationCard({
                       onChange={(e) =>
                         onUpdateChecklistEntry(idx, { checked: e.target.checked })
                       }
-                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D3CBBA] bg-[#F7F3EB] accent-emerald-500"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span
                           className={`leading-snug ${
-                            itemVerified ? 'text-emerald-100' : 'text-[#E6ECF2]'
+                            itemVerified ? 'text-emerald-700' : 'text-[#1F2937]'
                           }`}
                         >
                           {item.claim}
                         </span>
-                        <span className="font-mono text-[10.5px] uppercase tracking-wide text-[#8FA1BA]">
+                        <span className="font-mono text-[10.5px] uppercase tracking-wide text-[#374151]">
                           {FACT_CATEGORY_LABEL[item.category] ?? 'Detail'}
                         </span>
                       </div>
@@ -420,12 +420,12 @@ export function VerificationCard({
                         onUpdateChecklistEntry(idx, { evidenceNote: e.target.value })
                       }
                       placeholder="Enter evidence / primary source ref (e.g. Verified on econet.co.zw + HR desk call)..."
-                      className={`min-h-[36px] w-full rounded-md border bg-[#0B1220] px-3 py-1.5 text-xs text-[#F4F1EA] placeholder:text-[#5B6D87] focus:border-amber-400 focus:outline-none ${
-                        needsNote ? 'border-amber-400/70' : 'border-[#263854]'
+                      className={`min-h-[36px] w-full rounded-md border bg-[#F7F3EB] px-3 py-1.5 text-xs text-[#1F2937] placeholder:text-[#4B5563] focus:border-amber-400 focus:outline-none ${
+                        needsNote ? 'border-amber-400/70' : 'border-[#E2DCCF]'
                       }`}
                     />
                     {needsNote && (
-                      <p className="mt-1 text-[11px] font-medium text-amber-300">
+                      <p className="mt-1 text-[11px] font-medium text-amber-800">
                         Add an evidence or source reference note for this item to count as verified.
                       </p>
                     )}
@@ -439,19 +439,19 @@ export function VerificationCard({
 
       {/* News Article Explicit Editor Sign-Off */}
       {publicationType === 'news_article' && (
-        <div className={`border-t ${theme.divider} bg-[#0D1626]/70 px-4 py-4 sm:px-5`}>
+        <div className={`border-t ${theme.divider} bg-[#F7F3EB]/70 px-4 py-4 sm:px-5`}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-[#F4F1EA]">
+              <UserCheck className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              <h3 className="text-xs font-semibold text-[#1F2937]">
                 News Article Editor Sign-Off (Mandatory)
               </h3>
             </div>
             <span
               className={`font-mono text-[11px] font-semibold ${
                 editorSignOff.confirmed && editorSignOff.note.trim()
-                  ? 'text-emerald-300'
-                  : 'text-amber-300'
+                  ? 'text-emerald-700'
+                  : 'text-amber-800'
               }`}
             >
               {editorSignOff.confirmed && editorSignOff.note.trim()
@@ -460,14 +460,14 @@ export function VerificationCard({
             </span>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#E2E8F0]">
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#1F2937]">
             <input
               type="checkbox"
               checked={editorSignOff.confirmed}
               onChange={(e) =>
                 onUpdateEditorSignOff({ confirmed: e.target.checked })
               }
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#475569] bg-[#0B1220] accent-emerald-500"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#D3CBBA] bg-[#F7F3EB] accent-emerald-500"
             />
             <span className="leading-snug">
               I confirm primary sources have been corroborated independently and approve this News Article for release.
@@ -484,7 +484,7 @@ export function VerificationCard({
               value={editorSignOff.note}
               onChange={(e) => onUpdateEditorSignOff({ note: e.target.value })}
               placeholder="Editor name & corroboration note (e.g. Reviewed by M. Nyoni — spoke with ward councillor & ZINWA press officer)..."
-              className="min-h-[38px] w-full rounded-md border border-[#263854] bg-[#0B1220] px-3 py-1.5 text-xs text-[#F4F1EA] placeholder:text-[#5B6D87] focus:border-amber-400 focus:outline-none"
+              className="min-h-[38px] w-full rounded-md border border-[#E2DCCF] bg-[#F7F3EB] px-3 py-1.5 text-xs text-[#1F2937] placeholder:text-[#4B5563] focus:border-amber-400 focus:outline-none"
             />
           </div>
         </div>

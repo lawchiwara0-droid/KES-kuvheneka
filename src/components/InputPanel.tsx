@@ -111,19 +111,19 @@ export function InputPanel({
   return (
     <section
       aria-labelledby="input-gatekeeper-heading"
-      className="flex flex-col rounded-xl border border-[#223149] bg-[#121C2E]"
+      className="flex flex-col rounded-xl border border-[#E2DCCF] bg-[#F7F3EB]"
     >
       {/* Panel Masthead */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#223149] px-5 py-4 sm:px-7 sm:py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2DCCF] px-5 py-4 sm:px-7 sm:py-5">
         <div>
           <h2
             id="input-gatekeeper-heading"
-            className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#F4F1EA]"
+            className="font-serif text-xl font-semibold tracking-[-0.01em] text-[#1F2937]"
           >
             Input &amp; Gatekeeper
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#97A6BC]">
-            Paste raw notes for <strong className="font-medium text-[#CBD5E1]">{activeChannelName}</strong>, run automated screening, and route to a CAT slot.
+          <p className="mt-0.5 text-[13px] text-[#374151]">
+            Paste raw notes for <strong className="font-medium text-[#1F2937]">{activeChannelName}</strong>, run automated screening, and route to a CAT slot.
           </p>
         </div>
 
@@ -132,7 +132,7 @@ export function InputPanel({
             type="button"
             onClick={onReset}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#97A6BC] transition-colors hover:bg-[#1A273E] hover:text-[#F4F1EA] disabled:opacity-40 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#374151] transition-colors hover:bg-[#FFFFFF] hover:text-[#1F2937] disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear</span>
@@ -141,15 +141,15 @@ export function InputPanel({
       </div>
 
       {/* Form Body */}
-      <div className="flex flex-1 flex-col divide-y divide-[#1E2C42]">
+      <div className="flex flex-1 flex-col divide-y divide-[#E2DCCF]">
         {/* 1. Publication Type Routing */}
         <div className="px-5 py-4 sm:px-7">
           <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-[#F4F1EA]">
-              <FileCheck2 className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-[#1F2937]">
+              <FileCheck2 className="h-4 w-4 text-amber-600" aria-hidden="true" />
               <span>Publication Type</span>
             </span>
-            <span className="text-[11px] text-[#8FA1BA]">
+            <span className="text-[11px] text-[#374151]">
               Sets editorial approval requirements
             </span>
           </div>
@@ -170,24 +170,24 @@ export function InputPanel({
                   onClick={() => onPublicationTypeChange(pub.id)}
                   className={`rounded-lg border px-3.5 py-2.5 text-left transition-colors ${
                     isSelected
-                      ? 'border-amber-400 bg-amber-500/12 text-[#F4F1EA]'
-                      : 'border-[#253650] bg-[#0C1422] text-[#B8C5D8] hover:border-[#384F72] hover:bg-[#101B2E]'
+                      ? 'border-amber-400 bg-amber-500/12 text-[#1F2937]'
+                      : 'border-[#E2DCCF] bg-[#F7F3EB] text-[#1F2937] hover:border-[#D3CBBA] hover:bg-[#F7F3EB]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-semibold">{pub.label}</span>
                     {pub.requiresEditorSignOff && (
-                      <span className="font-mono text-[10px] text-amber-300">
+                      <span className="font-mono text-[10px] text-amber-800">
                         Sign-Off Req.
                       </span>
                     )}
                     {pub.forcesAdvert && (
-                      <span className="font-mono text-[10px] text-amber-300">
+                      <span className="font-mono text-[10px] text-amber-800">
                         *ADVERT*
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#8D9DB5]">
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#374151]">
                     {pub.description}
                   </p>
                 </button>
@@ -195,8 +195,8 @@ export function InputPanel({
             })}
           </div>
 
-          <p className="mt-2.5 text-xs leading-relaxed text-[#9DB0C9]">
-            <strong className="font-semibold text-amber-200/95">Workflow gate:</strong>{' '}
+          <p className="mt-2.5 text-xs leading-relaxed text-[#374151]">
+            <strong className="font-semibold text-amber-800/95">Workflow gate:</strong>{' '}
             {currentPubType.approvalRequirement}
           </p>
         </div>
@@ -206,11 +206,11 @@ export function InputPanel({
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="raw-content-input"
-              className="text-sm font-semibold text-[#F4F1EA]"
+              className="text-sm font-semibold text-[#1F2937]"
             >
               Raw Content
             </label>
-            <div className="flex items-center gap-2 text-xs text-[#8E9EB5]">
+            <div className="flex items-center gap-2 text-xs text-[#374151]">
               <span>Try sample:</span>
               {SAMPLE_BRIEFS.map((sample, idx) => (
                 <span key={sample.label} className="inline-flex items-center gap-2">
@@ -219,7 +219,7 @@ export function InputPanel({
                     type="button"
                     onClick={() => onLoadSample(sample)}
                     disabled={isLoading}
-                    className="font-medium text-amber-300/90 underline decoration-amber-400/35 underline-offset-2 transition-colors hover:text-amber-200 hover:decoration-amber-300 disabled:opacity-50 whitespace-nowrap"
+                    className="font-medium text-amber-800/90 underline decoration-amber-400/35 underline-offset-2 transition-colors hover:text-amber-800 hover:decoration-amber-300 disabled:opacity-50 whitespace-nowrap"
                   >
                     {sample.label}
                   </button>
@@ -236,12 +236,12 @@ export function InputPanel({
             rows={7}
             maxLength={25000}
             aria-invalid={contentMissingError}
-            className={`w-full resize-y rounded-lg border bg-[#0C1422] px-4 py-3.5 text-[15px] leading-relaxed text-[#F4F1EA] placeholder:text-[#5B6D87] transition-colors focus:border-amber-400 focus:outline-none ${
-              contentMissingError ? 'border-rose-500/70' : 'border-[#253650] hover:border-[#324869]'
+            className={`w-full resize-y rounded-lg border bg-[#F7F3EB] px-4 py-3.5 text-[15px] leading-relaxed text-[#1F2937] placeholder:text-[#4B5563] transition-colors focus:border-amber-400 focus:outline-none ${
+              contentMissingError ? 'border-rose-500/70' : 'border-[#E2DCCF] hover:border-[#D3CBBA]'
             }`}
           />
 
-          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-[#8696AE] font-mono tabular-nums">
+          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-[#4B5563] font-mono tabular-nums">
             <span>{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
             <span>{charCount.toLocaleString()} / 25,000 chars</span>
           </div>
@@ -254,13 +254,13 @@ export function InputPanel({
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <label
                 htmlFor="source-reference-input"
-                className="text-sm font-semibold text-[#F4F1EA]"
+                className="text-sm font-semibold text-[#1F2937]"
               >
                 Source / Reference
               </label>
               <span
                 className={`text-xs ${
-                  isPaid ? 'text-[#7F90A8]' : 'text-amber-300/90 font-medium'
+                  isPaid ? 'text-[#4B5563]' : 'text-amber-800/90 font-medium'
                 }`}
               >
                 {isPaid ? 'Optional for adverts' : 'Required'}
@@ -275,12 +275,12 @@ export function InputPanel({
               maxLength={500}
               aria-required={!isPaid}
               aria-invalid={sourceMissingError}
-              className={`min-h-[44px] w-full rounded-lg border bg-[#0C1422] px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#5B6D87] transition-colors focus:border-amber-400 focus:outline-none ${
-                sourceMissingError ? 'border-rose-500/70' : 'border-[#253650] hover:border-[#324869]'
+              className={`min-h-[44px] w-full rounded-lg border bg-[#F7F3EB] px-3.5 py-2.5 text-sm text-[#1F2937] placeholder:text-[#4B5563] transition-colors focus:border-amber-400 focus:outline-none ${
+                sourceMissingError ? 'border-rose-500/70' : 'border-[#E2DCCF] hover:border-[#D3CBBA]'
               }`}
             />
-            <p className="mt-1.5 text-xs text-[#7E8FA8]">
-              Appended as <span className="font-mono text-[#B7C4D7]">📌 *Source:*</span> on non-advert posts.
+            <p className="mt-1.5 text-xs text-[#4B5563]">
+              Appended as <span className="font-mono text-[#374151]">📌 *Source:*</span> on non-advert posts.
             </p>
           </div>
 
@@ -288,7 +288,7 @@ export function InputPanel({
           <div className="flex flex-col">
             <label
               htmlFor="category-select"
-              className="mb-2 text-sm font-semibold text-[#F4F1EA]"
+              className="mb-2 text-sm font-semibold text-[#1F2937]"
             >
               Content Category
             </label>
@@ -296,15 +296,15 @@ export function InputPanel({
               id="category-select"
               value={category}
               onChange={(e) => onCategoryChange(e.target.value as CategoryId)}
-              className="min-h-[44px] w-full rounded-lg border border-[#253650] bg-[#0C1422] px-3.5 py-2.5 text-sm text-[#F4F1EA] transition-colors hover:border-[#324869] focus:border-amber-400 focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-3.5 py-2.5 text-sm text-[#1F2937] transition-colors hover:border-[#D3CBBA] focus:border-amber-400 focus:outline-none"
             >
               {CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id} className="bg-[#0C1422] text-[#F4F1EA]">
+                <option key={cat.id} value={cat.id} className="bg-[#F7F3EB] text-[#1F2937]">
                   {cat.emoji} {cat.label}
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 text-xs text-[#7E8FA8]">{currentCategory.requiredSummary}.</p>
+            <p className="mt-1.5 text-xs text-[#4B5563]">{currentCategory.requiredSummary}.</p>
           </div>
         </div>
 
@@ -314,13 +314,13 @@ export function InputPanel({
             <div className="min-w-0">
               <span
                 id="paid-toggle-label"
-                className="block text-sm font-semibold text-[#F4F1EA]"
+                className="block text-sm font-semibold text-[#1F2937]"
               >
                 Is this a paid promotional post?
               </span>
-              <span className="mt-0.5 block text-xs text-[#8E9EB5]">
+              <span className="mt-0.5 block text-xs text-[#374151]">
                 Paid or Sponsored Posts route automatically to {advertSlot.time} and carry an{' '}
-                <span className="font-mono text-amber-300">*ADVERT*</span> tag.
+                <span className="font-mono text-amber-800">*ADVERT*</span> tag.
               </span>
             </div>
 
@@ -334,21 +334,21 @@ export function InputPanel({
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-80 ${
                 isPaid
                   ? 'border-amber-400 bg-amber-500'
-                  : 'border-[#334663] bg-[#0C1422]'
+                  : 'border-[#D3CBBA] bg-[#F7F3EB]'
               }`}
             >
               <span
                 className={`inline-block h-5 w-5 rounded-full transition-transform duration-150 ${
                   isPaid
-                    ? 'translate-x-6 bg-[#0B1220]'
-                    : 'translate-x-1 bg-[#94A3B8]'
+                    ? 'translate-x-6 bg-[#F7F3EB]'
+                    : 'translate-x-1 bg-[#EFEAE0]'
                 }`}
               />
             </button>
           </div>
 
           {isPaid && selectedSlotId !== 'adverts' && (
-            <p className="mt-2.5 text-xs text-amber-300">
+            <p className="mt-2.5 text-xs text-amber-800">
               Sponsored routing active — running screening will route this post to {advertSlot.time} {advertSlot.label}.
             </p>
           )}
@@ -358,14 +358,14 @@ export function InputPanel({
         <div className="px-5 py-5 sm:px-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="block text-sm font-semibold text-[#F4F1EA]">
+              <span className="block text-sm font-semibold text-[#1F2937]">
                 Broadcast Time Slot ({activeChannelName})
               </span>
-              <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#8E9EB5] font-mono tabular-nums">
-                <Clock className="h-3.5 w-3.5 text-amber-400/80" aria-hidden="true" />
+              <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[#374151] font-mono tabular-nums">
+                <Clock className="h-3.5 w-3.5 text-amber-600/80" aria-hidden="true" />
                 <span>Harare (CAT)</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#CBD5E1]">{harareClock.formattedTime}</span>
+                <span className="text-[#1F2937]">{harareClock.formattedTime}</span>
                 <span aria-hidden="true">·</span>
                 <span>{harareClock.formattedDate}</span>
               </span>
@@ -375,9 +375,9 @@ export function InputPanel({
               type="button"
               onClick={onAutoSelectSlot}
               disabled={isLoading}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:border-amber-400/60 hover:bg-amber-500/20 disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:border-amber-400/60 hover:bg-amber-500/20 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Wand2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              <Wand2 className="h-3.5 w-3.5 text-amber-800" aria-hidden="true" />
               <span>Auto-Select Next Slot</span>
             </button>
           </div>
@@ -398,13 +398,13 @@ export function InputPanel({
                   onClick={() => onSlotChange(slot.id)}
                   className={`flex min-h-[50px] items-center gap-3 rounded-full border px-4 py-2.5 text-left transition-all duration-150 ${
                     isSelected
-                      ? 'border-amber-400 bg-amber-500/14 text-[#F4F1EA]'
-                      : 'border-[#253650] bg-[#0C1422] text-[#B8C5D8] hover:border-[#384F72] hover:bg-[#101B2E]'
+                      ? 'border-amber-400 bg-amber-500/14 text-[#1F2937]'
+                      : 'border-[#E2DCCF] bg-[#F7F3EB] text-[#1F2937] hover:border-[#D3CBBA] hover:bg-[#F7F3EB]'
                   }`}
                 >
                   <span
                     className={`font-mono text-xs font-medium tabular-nums shrink-0 ${
-                      isSelected ? 'text-amber-300' : 'text-[#8697B0]'
+                      isSelected ? 'text-amber-800' : 'text-[#374151]'
                     }`}
                   >
                     {slot.time}
@@ -424,20 +424,20 @@ export function InputPanel({
           </div>
 
           {autoSlotNote && (
-            <p className="mt-2.5 text-xs text-amber-200/90 font-mono tabular-nums">
+            <p className="mt-2.5 text-xs text-amber-800/90 font-mono tabular-nums">
               {autoSlotNote}
             </p>
           )}
 
           {/* 08:00 Weather Watch Fetcher */}
           {selectedSlotId === 'morning' ? (
-            <div className="mt-4 rounded-lg border border-sky-400/25 bg-[#0D182A] px-4 py-3.5">
+            <div className="mt-4 rounded-lg border border-sky-400/25 bg-[#F7F3EB] px-4 py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-[#F4F1EA]">
+                  <p className="text-[13px] font-semibold text-[#1F2937]">
                     08:00 Weather Watch Fetcher
                   </p>
-                  <p className="mt-0.5 text-xs text-[#8FA2BA]">
+                  <p className="mt-0.5 text-xs text-[#374151]">
                     Masvingo &amp; Lowveld (4) · Major Zim Cities (4) · Open-Meteo CAT
                   </p>
                 </div>
@@ -446,16 +446,16 @@ export function InputPanel({
                   type="button"
                   onClick={onFetchWeather}
                   disabled={isFetchingWeather || isLoading || isOffline}
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-100 transition-colors duration-150 hover:border-sky-300/70 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-sky-400/45 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-700 transition-colors duration-150 hover:border-sky-300/70 hover:bg-sky-500/25 disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap shrink-0"
                 >
                   {isFetchingWeather ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-300" aria-hidden="true" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-700" aria-hidden="true" />
                       <span>Fetching Forecast…</span>
                     </>
                   ) : (
                     <>
-                      <CloudSunRain className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                      <CloudSunRain className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                       <span>Fetch Zim &amp; Lowveld Weather</span>
                     </>
                   )}
@@ -463,24 +463,24 @@ export function InputPanel({
               </div>
 
               {weatherError && (
-                <p role="alert" className="mt-2.5 text-xs text-rose-300">
+                <p role="alert" className="mt-2.5 text-xs text-rose-700">
                   {weatherError}
                 </p>
               )}
 
               {weatherNotice && !weatherError && (
-                <div className="mt-2.5 space-y-1.5 border-t border-[#1F314B] pt-2.5 text-xs">
-                  <p className="text-emerald-300 font-mono tabular-nums">
+                <div className="mt-2.5 space-y-1.5 border-t border-[#E2DCCF] pt-2.5 text-xs">
+                  <p className="text-emerald-700 font-mono tabular-nums">
                     Appended 8-location forecast for {weatherNotice.dateLabel}
                     {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with Open-Meteo' : ''}.
                   </p>
                   {weatherNotice.severeNames.length > 0 && (
                     <p
                       role="status"
-                      className="flex items-start gap-1.5 text-amber-200 leading-relaxed"
+                      className="flex items-start gap-1.5 text-amber-800 leading-relaxed"
                     >
                       <AlertTriangle
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
                         aria-hidden="true"
                       />
                       <span>
@@ -495,21 +495,21 @@ export function InputPanel({
                 </div>
               )}
 
-              <p className="mt-2.5 text-[11.5px] leading-relaxed text-[#7F93AD]">
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-[#4B5563]">
                 Note: Always double-check official MSD Zimbabwe severe-weather advisories if heavy rain or storms are flagged.
               </p>
             </div>
           ) : (
-            <div className="mt-3.5 space-y-2 border-t border-[#1C2A40] pt-3">
+            <div className="mt-3.5 space-y-2 border-t border-[#E2DCCF] pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[#8092AA]">
+                <span className="text-xs text-[#4B5563]">
                   Need today&apos;s Masvingo &amp; Zimbabwe forecast?
                 </span>
                 <button
                   type="button"
                   onClick={onFetchWeather}
                   disabled={isFetchingWeather || isLoading || isOffline}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#2B3E5A] bg-[#0D1727] px-3 py-1.5 text-xs font-medium text-sky-200 transition-colors hover:border-sky-400/50 hover:text-sky-100 disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#E2DCCF] bg-[#F7F3EB] px-3 py-1.5 text-xs font-medium text-sky-700 transition-colors hover:border-sky-400/50 hover:text-sky-700 disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {isFetchingWeather ? (
                     <>
@@ -518,27 +518,27 @@ export function InputPanel({
                     </>
                   ) : (
                     <>
-                      <CloudSunRain className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                      <CloudSunRain className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
                       <span>Fetch Zim &amp; Lowveld Weather</span>
                     </>
                   )}
                 </button>
               </div>
               {weatherError && (
-                <p role="alert" className="text-xs text-rose-300">
+                <p role="alert" className="text-xs text-rose-700">
                   {weatherError}
                 </p>
               )}
               {weatherNotice && !weatherError && (
                 <div className="space-y-1 text-xs">
-                  <p className="text-emerald-300 font-mono tabular-nums">
+                  <p className="text-emerald-700 font-mono tabular-nums">
                     Appended 8-location forecast for {weatherNotice.dateLabel}
                     {weatherNotice.sourceAutoFilled ? ' · Source auto-filled with Open-Meteo' : ''}.
                   </p>
                   {weatherNotice.severeNames.length > 0 && (
-                    <p role="status" className="flex items-start gap-1.5 text-amber-200">
+                    <p role="status" className="flex items-start gap-1.5 text-amber-800">
                       <AlertTriangle
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600"
                         aria-hidden="true"
                       />
                       <span>
@@ -561,7 +561,7 @@ export function InputPanel({
           {validationError && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200"
+              className="rounded-lg border border-rose-500/40 bg-rose-50 px-4 py-3 text-sm text-rose-700"
             >
               {validationError}
             </div>
@@ -570,10 +570,10 @@ export function InputPanel({
           {isOffline && (
             <div
               role="status"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-950/35 px-4 py-3 text-xs text-amber-100"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-amber-50 px-4 py-3 text-xs text-amber-800"
             >
               <div className="flex items-start gap-2 min-w-0 flex-1">
-                <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" aria-hidden="true" />
                 <span>
                   You appear offline. Run local rule-based Zimbabwe scam screening &amp; WhatsApp formatting while signal recovers.
                 </span>

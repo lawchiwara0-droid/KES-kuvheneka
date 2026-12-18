@@ -55,30 +55,30 @@ export function DeskPanel({ body, slotLabel, category, blockedReason }: DeskPane
   };
 
   return (
-    <section className="mt-6 rounded-lg border border-[#24354F] bg-[#0E1728] p-4 text-xs">
-      <h2 className="font-semibold text-amber-200">Private desk</h2>
-      <p className="mt-1 text-[11px] text-[#8E9EB5]">
+    <section className="mt-6 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-4 text-xs">
+      <h2 className="font-semibold text-amber-800">Private desk</h2>
+      <p className="mt-1 text-[11px] text-[#374151]">
         Opens the draft as a private GitHub issue. Create it, then add <b>approved: whatsapp</b> and/or{' '}
         <b>approved: facebook</b>. Nothing is ever sent automatically.
       </p>
 
       {isJob && (
         <div className="mt-3 space-y-2">
-          <label className="block text-[11px] text-[#B5C2D6]">
+          <label className="block text-[11px] text-[#374151]">
             Desk copy (edit freely; empty labelled lines are not filled in for you)
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               rows={10}
-              className="mt-1 w-full rounded-md border border-[#24354F] bg-[#0B1220] px-3 py-2 font-mono text-xs text-[#F4F1EA]"
+              className="mt-1 w-full rounded-md border border-[#E2DCCF] bg-[#F7F3EB] px-3 py-2 font-mono text-xs text-[#1F2937]"
             />
           </label>
-          <label className="block text-[11px] text-[#B5C2D6]">
+          <label className="block text-[11px] text-[#374151]">
             Verification
             <select
               value={verification}
               onChange={(e) => setVerification(e.target.value)}
-              className="ml-2 rounded-md border border-[#24354F] bg-[#0B1220] px-2 py-1 text-xs text-[#F4F1EA]"
+              className="ml-2 rounded-md border border-[#E2DCCF] bg-[#F7F3EB] px-2 py-1 text-xs text-[#1F2937]"
             >
               {VERIFICATION_CHOICES.map((c) => (
                 <option key={c.label} value={c.label}>
@@ -88,7 +88,7 @@ export function DeskPanel({ body, slotLabel, category, blockedReason }: DeskPane
             </select>
           </label>
           {missing.length > 0 && (
-            <div role="alert" className="rounded-md border border-rose-400/40 bg-rose-500/10 p-2.5 text-[11px] text-rose-100">
+            <div role="alert" className="rounded-md border border-rose-400/40 bg-rose-500/10 p-2.5 text-[11px] text-rose-700">
               <p className="font-semibold">Not ready for approval. Still missing:</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 {missing.map((m) => (
@@ -110,10 +110,10 @@ export function DeskPanel({ body, slotLabel, category, blockedReason }: DeskPane
         >
           Send to desk
         </button>
-        <a href={`${DESK}/issues`} target="_blank" rel="noreferrer" className="text-sky-200 underline">
+        <a href={`${DESK}/issues`} target="_blank" rel="noreferrer" className="text-sky-700 underline">
           Open the desk
         </a>
-        {blockedReason && <span className="text-[#8E9EB5]">{blockedReason}</span>}
+        {blockedReason && <span className="text-[#374151]">{blockedReason}</span>}
       </div>
     </section>
   );

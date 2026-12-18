@@ -1060,7 +1060,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B1220] text-[#F4F1EA]">
+    <div className="flex min-h-screen flex-col bg-[#F7F3EB] text-[#1F2937]">
       <Header
         activeChannelName={activeProfile.name}
         destinationType={activeProfile.destinationType}
@@ -1070,24 +1070,24 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Editorial Positioning, Principle Banner & Active Channel Switcher */}
-        <div className="mb-6 space-y-3 border-b border-[#1A273D] pb-4">
+        <div className="mb-6 space-y-3 border-b border-[#E2DCCF] pb-4">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <div>
-              <p className="font-serif text-[15px] font-medium text-amber-200/95">
+              <p className="font-serif text-[15px] font-medium text-amber-800/95">
                 The digital newsroom powering Kuvheneka · From raw information to responsible publication
               </p>
-              <p className="mt-1 text-xs text-[#8E9EB5]">
+              <p className="mt-1 text-xs text-[#374151]">
                 {activeProfile.tagline}
               </p>
             </div>
 
             {/* Active Channel Profile Switcher */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-[#8B9BB2]">Active Channel:</span>
+              <span className="text-xs font-medium text-[#374151]">Active Channel:</span>
               <div
                 role="tablist"
                 aria-label="Active publication channel profile"
-                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#24354F] bg-[#0D1626] p-1"
+                className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] p-1"
               >
                 {profiles.map((profile) => {
                   const isCurrent = profile.id === activeProfile.id;
@@ -1101,7 +1101,7 @@ export default function App() {
                       className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                         isCurrent
                           ? 'bg-amber-500 text-[#0B1220]'
-                          : 'text-[#B5C2D6] hover:bg-[#18263E] hover:text-[#F4F1EA]'
+                          : 'text-[#374151] hover:bg-[#FFFFFF] hover:text-[#1F2937]'
                       }`}
                     >
                       {profile.name}
@@ -1115,12 +1115,12 @@ export default function App() {
           {/* Visible Editorial Principle Banner */}
           <div
             role="note"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/25 bg-[#101A2C] px-4 py-2.5 text-xs"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400/25 bg-[#F7F3EB] px-4 py-2.5 text-xs"
           >
-            <div className="flex items-center gap-2.5 text-[#E2E8F0]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 text-[#1F2937]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
               <span>
-                <em className="not-italic font-medium text-amber-100">
+                <em className="not-italic font-medium text-amber-800">
                   AI screening flags red flags and missing details. Human source verification is required before publication.
                 </em>
               </span>
@@ -1140,15 +1140,15 @@ export default function App() {
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   preserveExactFormatting
-                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
-                    : 'border-[#24354F] bg-[#0D1626] text-[#B5C2D6] hover:text-white'
+                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-700'
+                    : 'border-[#E2DCCF] bg-[#F7F3EB] text-[#374151] hover:text-[#14213D]'
                 }`}
                 title="Keep your exact line breaks, bullets, and layout untouched while publishing to WhatsApp & Facebook"
               >
                 <FileCheck2 className="h-3.5 w-3.5" />
                 {preserveExactFormatting ? 'Exact Layout: ON' : 'Exact Layout: OFF'}
               </button>
-              <span className="font-mono text-[11px] text-[#8E9EB5] tabular-nums">
+              <span className="font-mono text-[11px] text-[#374151] tabular-nums">
                 {activeProfile.slots.map((s) => s.time).join(' · ')} (CAT)
               </span>
             </div>
@@ -1156,11 +1156,25 @@ export default function App() {
 
         </div>
 
-        <nav aria-label="Newsroom tools" className="mb-6 flex flex-wrap gap-2 border-b border-[#1A273D] pb-4">
-          <button type="button" onClick={() => setActiveWorkspace('newsroom')} aria-current={activeWorkspace === 'newsroom' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'newsroom' ? 'bg-amber-400 text-[#0B1220]' : 'border border-[#2B405D] bg-[#101A2C] text-[#B8C6D8] hover:border-amber-400/50'}`}>
+        <section aria-label="Publishing targets" className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[#E2DCCF] bg-white px-4 py-3 shadow-sm">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700">Target slots · {activeProfile.name}</p>
+          <ul className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+            {activeProfile.slots.map((slot) => (
+              <li key={slot.id} className="inline-flex items-center gap-2 rounded-lg border border-[#E2DCCF] bg-[#F7F3EB] px-2.5 py-1 text-xs text-[#1F2937]">
+                <span aria-hidden="true">{slot.emoji}</span>
+                <span className="font-mono font-medium tabular-nums text-[#14213D]">{slot.time}</span>
+                <span className="text-[#4B5563]">{slot.shortLabel}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-[#4B5563]">Targets only. You approve and publish each post manually.</p>
+        </section>
+
+        <nav aria-label="Newsroom tools" className="mb-6 flex flex-wrap gap-2 rounded-xl border border-[#E2DCCF] bg-white p-1.5 shadow-sm">
+          <button type="button" onClick={() => setActiveWorkspace('newsroom')} aria-current={activeWorkspace === 'newsroom' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'newsroom' ? 'bg-[#14213D] text-white shadow-sm ring-1 ring-amber-500' : 'text-[#374151] hover:bg-[#F7F3EB] hover:text-[#14213D]'}`}>
             Newsroom
           </button>
-          <button type="button" onClick={() => setActiveWorkspace('angle-finder')} aria-current={activeWorkspace === 'angle-finder' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'angle-finder' ? 'bg-amber-400 text-[#0B1220]' : 'border border-[#2B405D] bg-[#101A2C] text-[#B8C6D8] hover:border-amber-400/50'}`}>
+          <button type="button" onClick={() => setActiveWorkspace('angle-finder')} aria-current={activeWorkspace === 'angle-finder' ? 'page' : undefined} className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${activeWorkspace === 'angle-finder' ? 'bg-[#14213D] text-white shadow-sm ring-1 ring-amber-500' : 'text-[#374151] hover:bg-[#F7F3EB] hover:text-[#14213D]'}`}>
             <span className="mr-2" aria-hidden="true">◈</span>Angle Finder
           </button>
         </nav>
@@ -1273,16 +1287,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mx-auto w-full max-w-[1380px] border-t border-[#162236] px-4 py-4 text-xs text-[#8898B0] sm:px-6 lg:px-8">
+      <footer className="mx-auto w-full max-w-[1380px] border-t border-[#E2DCCF] px-4 py-4 text-xs text-[#374151] sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <span>Kuvheneka Editorial Studio · {activeProfile.name}</span>
             <span aria-hidden="true" className="text-[#3C4F6B]">
               ·
             </span>
-            <span className="font-semibold text-[#CBD5E1]">{DEVELOPER_CREDIT}</span>
+            <span className="font-semibold text-[#1F2937]">{DEVELOPER_CREDIT}</span>
           </div>
-          <span className="font-mono text-[11px] text-[#64758F]">
+          <span className="font-mono text-[11px] text-[#4B5563]">
             {activeProfile.destination}
           </span>
         </div>
