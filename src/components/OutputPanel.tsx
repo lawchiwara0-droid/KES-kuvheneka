@@ -571,7 +571,7 @@ export function OutputPanel({
                   <div className="max-w-[92%] rounded-xl rounded-tl-sm bg-[#1F2C34] px-4 py-3 text-[14px] text-[#E9EDEF] shadow-md shadow-black/25">
                     {renderWhatsAppBody(editedPost)}
                     <div className="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-[#8696A0] font-mono tabular-nums">
-                      <span>{finalSlot?.time ?? '12:30'}</span>
+                      <span>{finalSlot?.time ?? '13:00'}</span>
                     </div>
                   </div>
                 </div>

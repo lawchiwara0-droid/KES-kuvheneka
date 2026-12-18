@@ -181,7 +181,7 @@ export default function App() {
   const [autoSlotNote, setAutoSlotNote] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  // 07:30 Weather Watch fetcher state
+  // 08:00 Weather Watch fetcher state
   const [isFetchingWeather, setIsFetchingWeather] = useState(false);
   const [weatherNotice, setWeatherNotice] = useState<WeatherFetchNotice | null>(null);
   const [weatherError, setWeatherError] = useState<string | null>(null);

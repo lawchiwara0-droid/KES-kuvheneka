@@ -429,13 +429,13 @@ export function InputPanel({
             </p>
           )}
 
-          {/* 07:30 Weather Watch Fetcher */}
+          {/* 08:00 Weather Watch Fetcher */}
           {selectedSlotId === 'morning' ? (
             <div className="mt-4 rounded-lg border border-sky-400/25 bg-[#0D182A] px-4 py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[13px] font-semibold text-[#F4F1EA]">
-                    07:30 Weather Watch Fetcher
+                    08:00 Weather Watch Fetcher
                   </p>
                   <p className="mt-0.5 text-xs text-[#8FA2BA]">
                     Masvingo &amp; Lowveld (4) · Major Zim Cities (4) · Open-Meteo CAT

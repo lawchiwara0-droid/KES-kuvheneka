@@ -626,7 +626,7 @@ export function SettingsModal({
                           updateSelectedSlot(slot.id, { time: e.target.value })
                         }
                         maxLength={5}
-                        placeholder="07:30"
+                        placeholder="08:00"
                         className="w-16 rounded border border-[#283B59] bg-[#121C2E] px-2 py-1 text-center font-mono text-xs text-amber-300 focus:border-amber-400 focus:outline-none"
                       />
                       <input

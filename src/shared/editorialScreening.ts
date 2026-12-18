@@ -82,19 +82,19 @@ export const SLOT_META: Record<
   { time: string; emoji: string; label: string; header: string }
 > = {
   morning: {
-    time: '07:30',
+    time: '08:00',
     emoji: '🌅',
     label: 'Morning Brief',
     header: '🌅 *MORNING BRIEF*',
   },
   midday: {
-    time: '12:30',
+    time: '13:00',
     emoji: '☀️',
     label: 'Midday Bulletin',
     header: '☀️ *MIDDAY BULLETIN*',
   },
   evening: {
-    time: '18:30',
+    time: '19:00',
     emoji: '🌆',
     label: 'Evening News',
     header: '🌆 *EVENING NEWS*',
@@ -231,9 +231,9 @@ export function buildScreeningPrompts(params: {
       '`.',
     '',
     '3. RECOMMENDED CAT BROADCAST SLOT (recommendedSlotId):',
-    '   - "morning" -> 07:30 Morning Brief / Jobs & Opportunities',
-    '   - "midday" -> 12:30 Midday Bulletin',
-    '   - "evening" -> 18:30 Evening News (including investigative News Articles)',
+    '   - "morning" -> 08:00 Morning Brief / Jobs & Opportunities',
+    '   - "midday" -> 13:00 Midday Bulletin',
+    '   - "evening" -> 19:00 Evening News (including investigative News Articles)',
     '   - "adverts" -> 19:30 Sponsored Advertisements (MUST be chosen if promotional/sponsored)',
     '',
     '4. SCREENING AUDIT STATUS & MANDATORY HUMAN CHECKLIST:',

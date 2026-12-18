@@ -106,8 +106,8 @@ export interface ChannelProfile {
 export const KUVHENEKA_DEFAULT_SLOTS: ChannelSlotConfig[] = [
   {
     id: 'morning',
-    time: '07:30',
-    minutesFromMidnight: 7 * 60 + 30,
+    time: '08:00',
+    minutesFromMidnight: 8 * 60,
     emoji: '🌅',
     label: 'Morning Brief',
     shortLabel: 'Morning Brief',
@@ -115,8 +115,8 @@ export const KUVHENEKA_DEFAULT_SLOTS: ChannelSlotConfig[] = [
   },
   {
     id: 'midday',
-    time: '12:30',
-    minutesFromMidnight: 12 * 60 + 30,
+    time: '13:00',
+    minutesFromMidnight: 13 * 60,
     emoji: '☀️',
     label: 'Midday Bulletin',
     shortLabel: 'Midday Bulletin',
@@ -124,8 +124,8 @@ export const KUVHENEKA_DEFAULT_SLOTS: ChannelSlotConfig[] = [
   },
   {
     id: 'evening',
-    time: '18:30',
-    minutesFromMidnight: 18 * 60 + 30,
+    time: '19:00',
+    minutesFromMidnight: 19 * 60,
     emoji: '🌆',
     label: 'Evening News',
     shortLabel: 'Evening News',
@@ -217,9 +217,9 @@ export const DEFAULT_CHANNEL_PROFILES: ChannelProfile[] = [
 ];
 
 export const AGENT_SLOT_LABELS: Record<SlotId, string> = {
-  morning: '07:30 Morning Brief / Jobs & Opportunities',
-  midday: '12:30 Midday Bulletin',
-  evening: '18:30 Evening News',
+  morning: '08:00 Morning Brief / Jobs & Opportunities',
+  midday: '13:00 Midday Bulletin',
+  evening: '19:00 Evening News',
   adverts: '19:30 Sponsored Advertisements',
 };
 
