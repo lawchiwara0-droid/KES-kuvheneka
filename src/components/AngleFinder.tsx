@@ -176,7 +176,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         'Use only facts in the supplied material as established facts. Mark all unverified claims and gaps. Do not invent names, contact details, documents, quotes or findings.',
         'Make the plan realistic for a small online newsroom that may need to work through public records, phone/WhatsApp interviews, official responses and credible published sources.',
         'Be specific: who to approach by role or institution, what to ask, which records to seek, and what would confirm or weaken the angle.',
-        'If the angle is unsupported by the material, say so plainly and do not dress it up as a viable story.',
+        'If the angle is an unsupported assumption, treat it only as a verification lead: first design checks that could prove or disprove the premise. State clearly that it is not yet a publishable story.',
         '',
         'SELECTED ANGLE:',
         JSON.stringify(angle, null, 2),
@@ -339,11 +339,11 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
                     <p className="text-[10px] font-bold uppercase tracking-wide text-[#8FA1BA]">Possible headline</p>
                     <p className="mt-1 text-sm font-semibold text-[#F4F1EA]">{angle.possibleHeadline}</p>
                   </div>
-                  <button type="button" onClick={() => developAngle(index)} disabled={busy !== null || angle.evidenceStatus === 'unsupported_assumption'} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/50 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40">
+                  <button type="button" onClick={() => developAngle(index)} disabled={busy !== null} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/50 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40">
                     {busy === 'brief' && selected ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                     Develop reporting brief
                   </button>
-                  {angle.evidenceStatus === 'unsupported_assumption' && <p className="mt-2 text-[11px] text-rose-200">Do not develop this as a story until new evidence supports the premise.</p>}
+                  {angle.evidenceStatus === 'unsupported_assumption' && <p className="mt-2 text-[11px] text-rose-200">This can be developed as a verification lead only. The premise must be tested before it becomes a story.</p>}
                   {angle.questions.length > 0 && <details className="mt-3 text-xs text-[#AAB8CB]"><summary className="cursor-pointer font-semibold text-[#C5D1E0]">Questions to investigate ({angle.questions.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4">{angle.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></details>}
                 </article>
               );
