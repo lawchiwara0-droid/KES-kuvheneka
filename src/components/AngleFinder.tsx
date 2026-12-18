@@ -1,0 +1,397 @@
+import { useState } from 'react';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { Compass, Loader2, Search, FileText, AlertTriangle, CheckCircle2, Copy } from 'lucide-react';
+
+type EvidenceStatus = 'supported_by_material' | 'reporting_required' | 'unsupported_assumption';
+
+interface StoryAngle {
+  title: string;
+  framing: string;
+  whyItMatters: string;
+  evidenceStatus: EvidenceStatus;
+  evidenceAvailable: string[];
+  reportingNeeded: string[];
+  questions: string[];
+  possibleHeadline: string;
+}
+
+interface ReportingBrief {
+  angleTitle: string;
+  centralQuestion: string;
+  editorialCase: string;
+  reportingSteps: string[];
+  peopleAndInstitutions: string[];
+  questionsToAsk: string[];
+  documentsAndEvidence: string[];
+  verificationRisks: string[];
+  possibleHeadline: string;
+  whatNotToClaim: string[];
+}
+
+const MODEL = 'gemini-4-hydrogen';
+
+const statusLabels: Record<EvidenceStatus, { label: string; className: string }> = {
+  supported_by_material: {
+    label: 'Supported by supplied material',
+    className: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200',
+  },
+  reporting_required: {
+    label: 'Reporting required',
+    className: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
+  },
+  unsupported_assumption: {
+    label: 'Unsupported assumption',
+    className: 'border-rose-400/40 bg-rose-500/10 text-rose-200',
+  },
+};
+
+const categories = [
+  'Politics & public affairs',
+  'Crime & courts',
+  'Entertainment & personalities',
+  'Business & economy',
+  'Football & sport',
+  'Jobs & education',
+  'Community & human interest',
+  'Other',
+];
+
+function parseResponse<T>(text: string | undefined): T {
+  if (!text?.trim()) throw new Error('The AI returned an empty response. Try again.');
+  return JSON.parse(text) as T;
+}
+
+function ErrorMessage({ children }: { children: string }) {
+  return (
+    <div role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-500/10 p-3 text-sm text-rose-200">
+      {children}
+    </div>
+  );
+}
+
+export function AngleFinder({ apiKey }: { apiKey: string }) {
+  const [story, setStory] = useState('');
+  const [source, setSource] = useState('');
+  const [date, setDate] = useState('');
+  const [category, setCategory] = useState(categories[0]);
+  const [angles, setAngles] = useState<StoryAngle[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [brief, setBrief] = useState<ReportingBrief | null>(null);
+  const [busy, setBusy] = useState<'angles' | 'brief' | null>(null);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const runFinder = async () => {
+    if (!story.trim()) return;
+    if (!apiKey.trim()) {
+      setError('Add your Gemini API key in Channel Settings before using Angle Finder.');
+      return;
+    }
+    setBusy('angles');
+    setError('');
+    setAngles([]);
+    setBrief(null);
+    setSelectedIndex(null);
+    try {
+      const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+      const prompt = [
+        'Analyse this supplied story as a sharp Zimbabwean newsroom editor.',
+        'Do not summarise it and do not merely reword its headline. Challenge its framing and find genuinely different, reportable angles.',
+        'Work across people affected, power and accountability, money and incentives, conflict, consequences, public interest, unanswered questions, and follow-up developments.',
+        'Recognisable personalities and entertainment controversies are legitimate subjects. Look for meaningful angles without forcing a public-interest justification where none exists.',
+        'Return 6 to 8 distinct angles. Avoid repeating the same idea in different words.',
+        'Evidence discipline is mandatory:',
+        '- supported_by_material means the supplied text itself contains evidence relevant to this angle; it does NOT mean independently verified.',
+        '- reporting_required means the angle is plausible and worth pursuing, but requires interviews, records or corroboration.',
+        '- unsupported_assumption means it rests on an inference not supported by the supplied material. Clearly explain the gap and do not present it as fact.',
+        'Never invent facts, quotes, motives, statistics, people, documents or events. Do not assume allegations are true.',
+        'For each angle give concrete evidence already present, what further reporting is needed, useful questions, and a possible headline that does not overstate the evidence.',
+        '',
+        'STORY CATEGORY: ' + category,
+        'SOURCE: ' + (source.trim() || 'Not supplied'),
+        'DATE: ' + (date.trim() || 'Not supplied'),
+        '',
+        '--- SUPPLIED STORY / MATERIAL ---',
+        story.trim(),
+        '--- END MATERIAL ---',
+      ].join('\n');
+
+      const response = await ai.models.generateContent({
+        model: MODEL,
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            required: ['angles'],
+            properties: {
+              angles: {
+                type: Type.ARRAY,
+                minItems: 6,
+                maxItems: 8,
+                items: {
+                  type: Type.OBJECT,
+                  required: ['title', 'framing', 'whyItMatters', 'evidenceStatus', 'evidenceAvailable', 'reportingNeeded', 'questions', 'possibleHeadline'],
+                  properties: {
+                    title: { type: Type.STRING },
+                    framing: { type: Type.STRING },
+                    whyItMatters: { type: Type.STRING },
+                    evidenceStatus: { type: Type.STRING, enum: ['supported_by_material', 'reporting_required', 'unsupported_assumption'] },
+                    evidenceAvailable: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    reportingNeeded: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    questions: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    possibleHeadline: { type: Type.STRING },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+      const parsed = parseResponse<{ angles: StoryAngle[] }>(response.text);
+      if (!Array.isArray(parsed.angles) || parsed.angles.length === 0) {
+        throw new Error('No usable angles were returned. Try again with more story material.');
+      }
+      setAngles(parsed.angles);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Angle Finder could not complete the analysis.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const developAngle = async (index: number) => {
+    const angle = angles[index];
+    if (!angle || !apiKey.trim()) return;
+    setSelectedIndex(index);
+    setBusy('brief');
+    setError('');
+    setBrief(null);
+    try {
+      const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+      const prompt = [
+        'Turn the selected story angle into a practical newsroom reporting brief for a Zimbabwean online publication.',
+        'Do not write the article. Build a reporting plan that an editor can act on.',
+        'Use only facts in the supplied material as established facts. Mark all unverified claims and gaps. Do not invent names, contact details, documents, quotes or findings.',
+        'Make the plan realistic for a small online newsroom that may need to work through public records, phone/WhatsApp interviews, official responses and credible published sources.',
+        'Be specific: who to approach by role or institution, what to ask, which records to seek, and what would confirm or weaken the angle.',
+        'If the angle is unsupported by the material, say so plainly and do not dress it up as a viable story.',
+        '',
+        'SELECTED ANGLE:',
+        JSON.stringify(angle, null, 2),
+        '',
+        'SOURCE: ' + (source.trim() || 'Not supplied'),
+        'DATE: ' + (date.trim() || 'Not supplied'),
+        'CATEGORY: ' + category,
+        '',
+        '--- ORIGINAL MATERIAL ---',
+        story.trim(),
+        '--- END MATERIAL ---',
+      ].join('\n');
+
+      const response = await ai.models.generateContent({
+        model: MODEL,
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            required: ['angleTitle', 'centralQuestion', 'editorialCase', 'reportingSteps', 'peopleAndInstitutions', 'questionsToAsk', 'documentsAndEvidence', 'verificationRisks', 'possibleHeadline', 'whatNotToClaim'],
+            properties: {
+              angleTitle: { type: Type.STRING },
+              centralQuestion: { type: Type.STRING },
+              editorialCase: { type: Type.STRING },
+              reportingSteps: { type: Type.ARRAY, items: { type: Type.STRING } },
+              peopleAndInstitutions: { type: Type.ARRAY, items: { type: Type.STRING } },
+              questionsToAsk: { type: Type.ARRAY, items: { type: Type.STRING } },
+              documentsAndEvidence: { type: Type.ARRAY, items: { type: Type.STRING } },
+              verificationRisks: { type: Type.ARRAY, items: { type: Type.STRING } },
+              possibleHeadline: { type: Type.STRING },
+              whatNotToClaim: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+          },
+        },
+      });
+      setBrief(parseResponse<ReportingBrief>(response.text));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not develop the reporting brief.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const briefText = brief ? [
+    'ANGLE FINDER — REPORTING BRIEF',
+    'Angle: ' + brief.angleTitle,
+    'Central reporting question: ' + brief.centralQuestion,
+    'Why pursue it: ' + brief.editorialCase,
+    '',
+    'Reporting steps:', ...brief.reportingSteps.map((x, i) => (i + 1) + '. ' + x),
+    '',
+    'People and institutions to approach:', ...brief.peopleAndInstitutions.map(x => '• ' + x),
+    '',
+    'Questions to ask:', ...brief.questionsToAsk.map(x => '• ' + x),
+    '',
+    'Documents and evidence:', ...brief.documentsAndEvidence.map(x => '• ' + x),
+    '',
+    'Verification risks:', ...brief.verificationRisks.map(x => '• ' + x),
+    '',
+    'Possible headline: ' + brief.possibleHeadline,
+    '',
+    'Do not claim:', ...brief.whatNotToClaim.map(x => '• ' + x),
+  ].join('\n') : '';
+
+  const copyBrief = async () => {
+    if (!briefText) return;
+    try {
+      await navigator.clipboard.writeText(briefText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError('Clipboard access failed. Select and copy the brief manually.');
+    }
+  };
+
+  return (
+    <section className="space-y-6">
+      <div className="rounded-xl border border-[#24354F] bg-[#121C2E] p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-amber-300">
+              <Compass className="h-5 w-5" />
+              <span className="text-xs font-bold uppercase tracking-[0.16em]">Newsroom intelligence</span>
+            </div>
+            <h2 className="mt-2 font-serif text-2xl font-semibold text-[#F4F1EA]">Angle Finder</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[#A8B6CA]">
+              Don't just repeat the story. Challenge its framing, find other reportable angles, and identify the evidence needed to pursue them.
+            </p>
+          </div>
+          <span className="rounded-full border border-[#344763] bg-[#0C1422] px-3 py-1 text-xs text-[#A8B6CA]">Editor-led · AI-assisted</span>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="text-sm font-medium text-[#D8E0EB]">
+            Story category
+            <select value={category} onChange={e => setCategory(e.target.value)} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white">
+              {categories.map(item => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-medium text-[#D8E0EB]">
+            Source / publication
+            <input value={source} onChange={e => setSource(e.target.value)} placeholder="e.g. NewsDay, GZU Facebook page, X post" maxLength={500} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white placeholder:text-[#687991]" />
+          </label>
+          <label className="text-sm font-medium text-[#D8E0EB] sm:col-span-2">
+            Publication date (if known)
+            <input value={date} onChange={e => setDate(e.target.value)} placeholder="e.g. 18 December 2026" maxLength={100} className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344763] bg-[#0C1422] px-3 text-sm text-white placeholder:text-[#687991]" />
+          </label>
+        </div>
+
+        <label className="mt-4 block text-sm font-medium text-[#D8E0EB]">
+          Paste the story, article, post or notes
+          <textarea value={story} onChange={e => setStory(e.target.value)} rows={9} maxLength={25000} placeholder="Paste the full story or the material you want KES to challenge..." className="mt-1.5 w-full resize-y rounded-lg border border-[#344763] bg-[#0C1422] px-4 py-3 text-sm leading-relaxed text-white placeholder:text-[#687991]" />
+          <span className="mt-1 block text-right text-[11px] text-[#7789A2]">{story.length.toLocaleString()} / 25,000 characters</span>
+        </label>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={runFinder} disabled={!story.trim() || busy !== null} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-[#111827] transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50">
+            {busy === 'angles' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            {busy === 'angles' ? 'Finding angles…' : 'Find alternative angles'}
+          </button>
+          <span className="text-xs text-[#8494AA]">Uses the Gemini key saved in Channel Settings.</span>
+        </div>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+      </div>
+
+      {angles.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-300">The story, re-examined</p>
+              <h3 className="mt-1 font-serif text-xl font-semibold text-[#F4F1EA]">{angles.length} alternative angles</h3>
+            </div>
+            <p className="text-xs text-[#8494AA]">AI suggestions are leads, not verified findings.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {angles.map((angle, index) => {
+              const status = statusLabels[angle.evidenceStatus] ?? statusLabels.reporting_required;
+              const selected = selectedIndex === index;
+              return (
+                <article key={index} className={`rounded-xl border bg-[#121C2E] p-5 ${selected ? 'border-amber-400/70 ring-1 ring-amber-400/20' : 'border-[#24354F]'}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h4 className="font-serif text-lg font-semibold text-[#F4F1EA]">{index + 1}. {angle.title}</h4>
+                    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${status.className}`}>{status.label}</span>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-[#D0D9E6]">{angle.framing}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#A4B3C8]"><strong className="text-[#E7EDF5]">Why it matters:</strong> {angle.whyItMatters}</p>
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">Evidence in supplied material</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#B8C6D8]">{angle.evidenceAvailable.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-amber-300">What needs reporting</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-[#B8C6D8]">{angle.reportingNeeded.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                    </div>
+                  </div>
+                  <div className="mt-3 rounded-lg bg-[#0C1422] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#8FA1BA]">Possible headline</p>
+                    <p className="mt-1 text-sm font-semibold text-[#F4F1EA]">{angle.possibleHeadline}</p>
+                  </div>
+                  <button type="button" onClick={() => developAngle(index)} disabled={busy !== null || angle.evidenceStatus === 'unsupported_assumption'} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-400/50 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40">
+                    {busy === 'brief' && selected ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+                    Develop reporting brief
+                  </button>
+                  {angle.evidenceStatus === 'unsupported_assumption' && <p className="mt-2 text-[11px] text-rose-200">Do not develop this as a story until new evidence supports the premise.</p>}
+                  {angle.questions.length > 0 && <details className="mt-3 text-xs text-[#AAB8CB]"><summary className="cursor-pointer font-semibold text-[#C5D1E0]">Questions to investigate ({angle.questions.length})</summary><ul className="mt-2 list-disc space-y-1 pl-4">{angle.questions.map((q, i) => <li key={i}>{q}</li>)}</ul></details>}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {brief && (
+        <section className="rounded-xl border border-emerald-400/30 bg-[#101C2C] p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-emerald-300"><CheckCircle2 className="h-4 w-4" /><span className="text-xs font-bold uppercase tracking-[0.14em]">Selected angle developed</span></div>
+              <h3 className="mt-2 font-serif text-xl font-semibold text-white">{brief.angleTitle}</h3>
+            </div>
+            <button type="button" onClick={copyBrief} className="inline-flex items-center gap-2 rounded-lg border border-[#3B536F] px-3 py-2 text-xs font-semibold text-[#D9E3F0] hover:bg-white/5"><Copy className="h-3.5 w-3.5" />{copied ? 'Copied' : 'Copy reporting brief'}</button>
+          </div>
+          <div className="mt-5 rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-300">Central reporting question</p>
+            <p className="mt-1 text-base font-semibold text-white">{brief.centralQuestion}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#B9C8D9]">{brief.editorialCase}</p>
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+            {[
+              ['Reporting steps', brief.reportingSteps],
+              ['People and institutions to approach', brief.peopleAndInstitutions],
+              ['Questions to ask', brief.questionsToAsk],
+              ['Documents and evidence to seek', brief.documentsAndEvidence],
+              ['Verification risks', brief.verificationRisks],
+              ['Claims to avoid', brief.whatNotToClaim],
+            ].map(([heading, items]) => (
+              <div key={heading as string} className="rounded-lg border border-[#2B405D] bg-[#0D1727] p-4">
+                <h4 className="text-sm font-semibold text-[#E5ECF5]">{heading as string}</h4>
+                <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#B8C6D8]">{(items as string[]).map((item, i) => <li key={i}>{item}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg bg-[#0C1422] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-amber-300">Possible headline — not publication-ready</p>
+            <p className="mt-1 font-semibold text-white">{brief.possibleHeadline}</p>
+          </div>
+        </section>
+      )}
+
+      <div className="flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-[#B7C5D7]">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        Angle Finder proposes reporting leads. It does not search the web, contact sources, verify claims or establish truth. The editor must do those things before publication.
+      </div>
+    </section>
+  );
+}
