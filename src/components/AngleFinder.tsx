@@ -36,7 +36,46 @@ interface ReportingBrief {
   whatNotToClaim: string[];
 }
 
-const MODEL = 'gemini-4-hydrogen';
+const PRIMARY_MODEL = 'gemini-4-hydrogen';
+const FALLBACK_MODEL = 'gemini-3.8-flash';
+
+function isTemporaryCapacityError(error: unknown): boolean {
+  const details = error instanceof Error
+    ? error.message
+    : typeof error === 'string'
+      ? error
+      : JSON.stringify(error);
+  return /\b503\b|UNAVAILABLE|high demand|overloaded|capacity exhausted|MODEL_CAPACITY_EXHAUSTED/i.test(details);
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise(resolve => window.setTimeout(resolve, ms));
+}
+
+async function generateWithFallback<T>(generate: (model: string) => Promise<T>): Promise<T> {
+  try {
+    return await generate(PRIMARY_MODEL);
+  } catch (primaryError) {
+    if (!isTemporaryCapacityError(primaryError)) throw primaryError;
+
+    // One short retry can absorb a brief capacity spike before switching models.
+    await wait(1500);
+    try {
+      return await generate(PRIMARY_MODEL);
+    } catch (retryError) {
+      if (!isTemporaryCapacityError(retryError)) throw retryError;
+
+      try {
+        return await generate(FALLBACK_MODEL);
+      } catch (fallbackError) {
+        if (isTemporaryCapacityError(fallbackError)) {
+          throw new Error('Gemini is temporarily overloaded on both the primary and fallback models. Please try again shortly.');
+        }
+        throw fallbackError;
+      }
+    }
+  }
+}
 
 const statusLabels: Record<EvidenceStatus, { label: string; className: string }> = {
   supported_by_material: {
@@ -129,8 +168,8 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         '--- END MATERIAL ---',
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: MODEL,
+      const response = await generateWithFallback(model => ai.models.generateContent({
+        model,
         contents: prompt,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
@@ -169,7 +208,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
             },
           },
         },
-      });
+      }));
       const parsed = parseResponse<{ angles: StoryAngle[] }>(response.text);
       if (!Array.isArray(parsed.angles) || parsed.angles.length === 0) {
         throw new Error('No usable angles were returned. Try again with more story material.');
@@ -211,8 +250,8 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
         '--- END MATERIAL ---',
       ].join('\n');
 
-      const response = await ai.models.generateContent({
-        model: MODEL,
+      const response = await generateWithFallback(model => ai.models.generateContent({
+        model,
         contents: prompt,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
@@ -234,7 +273,7 @@ export function AngleFinder({ apiKey }: { apiKey: string }) {
             },
           },
         },
-      });
+      }));
       setBrief(parseResponse<ReportingBrief>(response.text));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not develop the reporting brief.');
